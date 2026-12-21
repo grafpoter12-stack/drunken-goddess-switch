@@ -1,0 +1,406 @@
+#include "app.h"
+#include "../save/save.h"
+#include <stdio.h>
+#include <string.h>
+
+void dgs_app_save_now(DgsApp *app) {
+    if (!app->save_path[0]) return;
+    if (!dgs_save_write_atomic(app->save_path, &app->game.save)) {
+        dgs_diag_log(&app->diag, "save failed: %s", app->save_path);
+    }
+}
+
+void dgs_app_transition(DgsApp *app, AppState next) {
+    if (app->state == next) return;
+    dgs_diag_log(&app->diag, "state: %s -> %s", dgs_state_name(app->state), dgs_state_name(next));
+    app->prev_state = app->state;
+    app->state = next;
+    app->state_time = 0.0f;
+
+    dgs_audio_set_paused(&app->audio, next == APP_STATE_PAUSE);
+    if (next == APP_STATE_EXIT) {
+        dgs_app_save_now(app);
+        app->should_exit = true;
+    } else if (next == APP_STATE_RESULT || next == APP_STATE_BAR_HUB || next == APP_STATE_ENDING) {
+        dgs_app_save_now(app);
+    }
+}
+
+void dgs_app_init(DgsApp *app, const char *save_path, const char *manifest_path, uint32_t seed) {
+    memset(app, 0, sizeof(*app));
+    app->state = APP_STATE_BOOT;
+    app->prev_state = APP_STATE_BOOT;
+    if (save_path) snprintf(app->save_path, sizeof(app->save_path), "%s", save_path);
+
+    dgs_diag_init(&app->diag);
+    dgs_audio_init(&app->audio);
+    dgs_resources_load_manifest(&app->resources, manifest_path);
+
+    GameSaveData loaded;
+    SaveLoadResult sr = dgs_save_load(app->save_path, &loaded);
+    dgs_game_init(&app->game, &loaded, seed);
+    dgs_audio_set_settings(&app->audio,
+                           loaded.settings.bgm_volume,
+                           loaded.settings.sfx_volume,
+                           loaded.settings.muted);
+
+    dgs_diag_log(&app->diag, "boot v%s save=%d res=%s",
+                 DGS_APP_VERSION, (int)sr, app->resources.mode);
+}
+
+static void handle_menu(DgsApp *app, const DgsInput *in) {
+    const int item_count = 6;
+    if (dgs_input_pressed(in, ACT_UP)) {
+        app->menu_cursor = (app->menu_cursor + item_count - 1) % item_count;
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+    }
+    if (dgs_input_pressed(in, ACT_DOWN)) {
+        app->menu_cursor = (app->menu_cursor + 1) % item_count;
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+    }
+    if (dgs_input_pressed(in, ACT_TRICK_CHECK)) {
+        app->game.save.settings.language =
+            (app->game.save.settings.language == LANG_RU) ? LANG_EN : LANG_RU;
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+        dgs_app_save_now(app);
+    }
+    if (dgs_input_pressed(in, ACT_TRICK_BLESS)) {
+        app->game.save.settings.muted = !app->game.save.settings.muted;
+        dgs_audio_set_settings(&app->audio, app->game.save.settings.bgm_volume,
+                               app->game.save.settings.sfx_volume, app->game.save.settings.muted);
+        dgs_app_save_now(app);
+    }
+    if (dgs_input_pressed(in, ACT_PAUSE)) {
+        dgs_app_transition(app, APP_STATE_EXIT);
+        return;
+    }
+    if (dgs_input_pressed(in, ACT_CONFIRM)) {
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_CONFIRM);
+        switch (app->menu_cursor) {
+            case 0:
+                dgs_game_new_campaign(&app->game);
+                dgs_app_transition(app, APP_STATE_GAMEPLAY);
+                break;
+            case 1:
+                dgs_game_start_round(&app->game, false);
+                dgs_app_transition(app, APP_STATE_GAMEPLAY);
+                break;
+            case 2:
+                dgs_app_transition(app, APP_STATE_BAR_HUB);
+                break;
+            case 3:
+                dgs_game_start_round(&app->game, true);
+                dgs_app_transition(app, APP_STATE_GAMEPLAY);
+                break;
+            case 4:
+                app->reset_confirm_armed = false;
+                dgs_app_transition(app, APP_STATE_SETTINGS);
+                break;
+            case 5:
+                dgs_app_transition(app, APP_STATE_EXIT);
+                break;
+            default:
+                break;
+        }
+    }
+}
+
+static void handle_settings(DgsApp *app, const DgsInput *in) {
+    const int item_count = 6;
+    if (dgs_input_pressed(in, ACT_UP)) {
+        app->settings_cursor = (app->settings_cursor + item_count - 1) % item_count;
+        app->reset_confirm_armed = false;
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+    }
+    if (dgs_input_pressed(in, ACT_DOWN)) {
+        app->settings_cursor = (app->settings_cursor + 1) % item_count;
+        app->reset_confirm_armed = false;
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+    }
+    int dir = 0;
+    if (dgs_input_pressed(in, ACT_LEFT)) dir = -1;
+    if (dgs_input_pressed(in, ACT_RIGHT)) dir = 1;
+
+    if (dir != 0) {
+        if (app->settings_cursor == 0) {
+            app->game.save.settings.language =
+                (app->game.save.settings.language == LANG_RU) ? LANG_EN : LANG_RU;
+        } else if (app->settings_cursor == 1) {
+            int v = app->game.save.settings.bgm_volume + dir * 10;
+            if (v < 0) v = 0;
+            if (v > 100) v = 100;
+            app->game.save.settings.bgm_volume = v;
+        } else if (app->settings_cursor == 2) {
+            int v = app->game.save.settings.sfx_volume + dir * 10;
+            if (v < 0) v = 0;
+            if (v > 100) v = 100;
+            app->game.save.settings.sfx_volume = v;
+        } else if (app->settings_cursor == 3) {
+            app->game.save.settings.muted = !app->game.save.settings.muted;
+        }
+        dgs_audio_set_settings(&app->audio, app->game.save.settings.bgm_volume,
+                               app->game.save.settings.sfx_volume, app->game.save.settings.muted);
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+        dgs_app_save_now(app);
+    }
+
+    if (dgs_input_pressed(in, ACT_CONFIRM)) {
+        if (app->settings_cursor == 0 || app->settings_cursor == 3) {
+            if (app->settings_cursor == 0) {
+                app->game.save.settings.language =
+                    (app->game.save.settings.language == LANG_RU) ? LANG_EN : LANG_RU;
+            } else {
+                app->game.save.settings.muted = !app->game.save.settings.muted;
+            }
+            dgs_audio_set_settings(&app->audio, app->game.save.settings.bgm_volume,
+                                   app->game.save.settings.sfx_volume, app->game.save.settings.muted);
+            dgs_app_save_now(app);
+            dgs_audio_trigger_sfx(&app->audio, SFX_UI_CONFIRM);
+        } else if (app->settings_cursor == 4) {
+            if (!app->reset_confirm_armed) {
+                app->reset_confirm_armed = true;
+                dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+            } else {
+                dgs_save_delete(app->save_path);
+                dgs_game_new_campaign(&app->game);
+                app->reset_confirm_armed = false;
+                dgs_app_save_now(app);
+                dgs_audio_trigger_sfx(&app->audio, SFX_UI_CANCEL);
+            }
+        } else if (app->settings_cursor == 5) {
+            dgs_audio_trigger_sfx(&app->audio, SFX_UI_CANCEL);
+            dgs_app_transition(app, app->prev_state == APP_STATE_PAUSE ? APP_STATE_PAUSE : APP_STATE_MAIN_MENU);
+        }
+    }
+
+    if (dgs_input_pressed(in, ACT_CANCEL)) {
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_CANCEL);
+        dgs_app_transition(app, app->prev_state == APP_STATE_PAUSE ? APP_STATE_PAUSE : APP_STATE_MAIN_MENU);
+    }
+}
+
+static void handle_gameplay(DgsApp *app, const DgsInput *in, float dt_sec) {
+    if (dgs_input_pressed(in, ACT_PAUSE)) {
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_CONFIRM);
+        dgs_app_transition(app, APP_STATE_PAUSE);
+        return;
+    }
+    if (dgs_input_pressed(in, ACT_MINUS)) {
+        app->game.save.settings.muted = !app->game.save.settings.muted;
+        dgs_audio_set_settings(&app->audio, app->game.save.settings.bgm_volume,
+                               app->game.save.settings.sfx_volume, app->game.save.settings.muted);
+    }
+
+    /* Update audio tension from max intoxication ratio */
+    float p_ratio = (float)app->game.player_intox / (float)(app->game.player_limit > 0 ? app->game.player_limit : 100);
+    float f_ratio = (float)app->game.femme_intox / (float)(app->game.femme_limit > 0 ? app->game.femme_limit : 100);
+    dgs_audio_set_tension(&app->audio, p_ratio > f_ratio ? p_ratio : f_ratio);
+
+    /* Wait briefly for Femme's turn so the player can follow her action */
+    if (!app->game.player_turn && app->game.last_outcome == ROUND_OUTCOME_NONE) {
+        app->femme_turn_timer += dt_sec;
+        if (app->femme_turn_timer >= 0.75f) {
+            app->femme_turn_timer = 0.0f;
+            if (dgs_game_femme_take_turn(&app->game)) {
+                dgs_audio_trigger_sfx(&app->audio, SFX_GLASS_POUR);
+            }
+        }
+    } else {
+        app->femme_turn_timer = 0.0f;
+        if (dgs_input_pressed(in, ACT_LEFT)) {
+            dgs_game_select_glass_step(&app->game, -1);
+            dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+        }
+        if (dgs_input_pressed(in, ACT_RIGHT)) {
+            dgs_game_select_glass_step(&app->game, 1);
+            dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+        }
+        if (in->touch_just_pressed && in->touch_y >= 260 && in->touch_y <= 520 && app->game.glass_count > 0) {
+            int idx = (in->touch_x - 240) / 140;
+            if (idx >= 0 && idx < app->game.glass_count && !app->game.glasses[idx].consumed) {
+                app->game.selected_glass = idx;
+                dgs_game_drink_selected(&app->game);
+                dgs_audio_trigger_sfx(&app->audio, SFX_GLASS_CLINK);
+            }
+        }
+        if (dgs_input_pressed(in, ACT_TRICK_CHECK)) {
+            if (dgs_game_use_card(&app->game, CARD_CHECK)) dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+        }
+        if (dgs_input_pressed(in, ACT_TRICK_BLESS)) {
+            if (dgs_game_use_card(&app->game, CARD_BLESSING)) dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+        }
+        if (dgs_input_pressed(in, ACT_TRICK_SWAP)) {
+            if (dgs_game_use_card(&app->game, CARD_SWAP)) dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+        }
+        if (dgs_input_pressed(in, ACT_TRICK_COOL)) {
+            if (dgs_game_use_card(&app->game, CARD_COOL_OFF)) dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+        }
+        if (dgs_input_pressed(in, ACT_TRICK_RULE)) {
+            if (dgs_game_use_card(&app->game, CARD_RULE_SHIFT)) dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+        }
+        if (dgs_input_pressed(in, ACT_CONFIRM)) {
+            if (dgs_game_drink_selected(&app->game)) dgs_audio_trigger_sfx(&app->audio, SFX_GLASS_CLINK);
+        }
+    }
+
+    if (app->game.last_outcome != ROUND_OUTCOME_NONE) {
+        if (app->game.triggered_ending != ENDING_NONE) {
+            dgs_audio_trigger_sfx(&app->audio, SFX_ENDING_CHIME);
+            dgs_app_transition(app, APP_STATE_ENDING);
+        } else {
+            bool won = (app->game.last_outcome == ROUND_OUTCOME_PLAYER_WIN ||
+                        app->game.last_outcome == ROUND_OUTCOME_PLAYER_OVERKILL);
+            dgs_audio_trigger_sfx(&app->audio, won ? SFX_WIN_STING : SFX_LOSE_STING);
+            dgs_app_transition(app, APP_STATE_RESULT);
+        }
+    }
+}
+
+static void handle_bar_hub(DgsApp *app, const DgsInput *in) {
+    const int item_count = 7;
+    if (dgs_input_pressed(in, ACT_UP)) {
+        app->hub_cursor = (app->hub_cursor + item_count - 1) % item_count;
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+    }
+    if (dgs_input_pressed(in, ACT_DOWN)) {
+        app->hub_cursor = (app->hub_cursor + 1) % item_count;
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+    }
+    if (dgs_input_pressed(in, ACT_CANCEL)) {
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_CANCEL);
+        dgs_app_transition(app, APP_STATE_MAIN_MENU);
+        return;
+    }
+    if (dgs_input_pressed(in, ACT_PAUSE)) {
+        dgs_app_transition(app, APP_STATE_PAUSE);
+        return;
+    }
+    if (dgs_input_pressed(in, ACT_CONFIRM)) {
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_CONFIRM);
+        switch (app->hub_cursor) {
+            case 0:
+                dgs_game_start_round(&app->game, false);
+                dgs_app_transition(app, APP_STATE_GAMEPLAY);
+                break;
+            case 1: (void)dgs_game_buy_soul(&app->game, 0); dgs_app_save_now(app); break;
+            case 2: (void)dgs_game_buy_soul(&app->game, 1); dgs_app_save_now(app); break;
+            case 3: (void)dgs_game_buy_soul(&app->game, 2); dgs_app_save_now(app); break;
+            case 4:
+                (void)dgs_game_inspect_painting(&app->game, app->game.save.painting_progress % 3);
+                if (app->game.triggered_ending != ENDING_NONE) {
+                    dgs_audio_trigger_sfx(&app->audio, SFX_ENDING_CHIME);
+                    dgs_app_transition(app, APP_STATE_ENDING);
+                } else {
+                    dgs_app_save_now(app);
+                }
+                break;
+            case 5: {
+                EndingId e = dgs_game_enter_femme_room(&app->game);
+                if (e != ENDING_NONE) {
+                    dgs_audio_trigger_sfx(&app->audio, SFX_ENDING_CHIME);
+                    dgs_app_transition(app, APP_STATE_ENDING);
+                }
+                break;
+            }
+            case 6:
+                dgs_app_transition(app, APP_STATE_MAIN_MENU);
+                break;
+            default:
+                break;
+        }
+    }
+}
+
+static void handle_pause(DgsApp *app, const DgsInput *in) {
+    const int item_count = 4;
+    if (dgs_input_pressed(in, ACT_UP)) {
+        app->pause_cursor = (app->pause_cursor + item_count - 1) % item_count;
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+    }
+    if (dgs_input_pressed(in, ACT_DOWN)) {
+        app->pause_cursor = (app->pause_cursor + 1) % item_count;
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+    }
+    if (dgs_input_pressed(in, ACT_CANCEL) || dgs_input_pressed(in, ACT_PAUSE)) {
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_CANCEL);
+        dgs_app_transition(app, app->prev_state == APP_STATE_BAR_HUB ? APP_STATE_BAR_HUB : APP_STATE_GAMEPLAY);
+        return;
+    }
+    if (dgs_input_pressed(in, ACT_CONFIRM)) {
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_CONFIRM);
+        switch (app->pause_cursor) {
+            case 0:
+                dgs_app_transition(app, app->prev_state == APP_STATE_BAR_HUB ? APP_STATE_BAR_HUB : APP_STATE_GAMEPLAY);
+                break;
+            case 1:
+                app->reset_confirm_armed = false;
+                dgs_app_transition(app, APP_STATE_SETTINGS);
+                break;
+            case 2:
+                dgs_app_transition(app, APP_STATE_MAIN_MENU);
+                break;
+            case 3:
+                dgs_app_transition(app, APP_STATE_EXIT);
+                break;
+            default:
+                break;
+        }
+    }
+}
+
+void dgs_app_update(DgsApp *app, const DgsInput *in, float dt_sec) {
+    if (dt_sec < 0.0f) dt_sec = 0.0f;
+    if (dt_sec > 0.1f) dt_sec = 0.1f;
+    app->state_time += dt_sec;
+    dgs_diag_record_frame(&app->diag, dt_sec);
+
+    switch (app->state) {
+        case APP_STATE_BOOT:
+            if (app->state_time >= 0.4f) dgs_app_transition(app, APP_STATE_LOADING);
+            break;
+        case APP_STATE_LOADING:
+            if (app->state_time >= 0.4f) dgs_app_transition(app, APP_STATE_MAIN_MENU);
+            break;
+        case APP_STATE_MAIN_MENU:
+            handle_menu(app, in);
+            break;
+        case APP_STATE_SETTINGS:
+            handle_settings(app, in);
+            break;
+        case APP_STATE_GAMEPLAY:
+            handle_gameplay(app, in, dt_sec);
+            break;
+        case APP_STATE_BAR_HUB:
+            handle_bar_hub(app, in);
+            break;
+        case APP_STATE_PAUSE:
+            handle_pause(app, in);
+            break;
+        case APP_STATE_RESULT:
+            if (dgs_input_pressed(in, ACT_CONFIRM)) {
+                dgs_audio_trigger_sfx(&app->audio, SFX_UI_CONFIRM);
+                dgs_game_start_round(&app->game, app->game.mode_99_showdowns);
+                dgs_app_transition(app, APP_STATE_GAMEPLAY);
+            } else if (dgs_input_pressed(in, ACT_CANCEL)) {
+                dgs_audio_trigger_sfx(&app->audio, SFX_UI_CANCEL);
+                dgs_app_transition(app, APP_STATE_BAR_HUB);
+            } else if (dgs_input_pressed(in, ACT_PAUSE)) {
+                dgs_app_transition(app, APP_STATE_MAIN_MENU);
+            }
+            break;
+        case APP_STATE_ENDING:
+            if (dgs_input_pressed(in, ACT_CONFIRM) || dgs_input_pressed(in, ACT_CANCEL)) {
+                dgs_audio_trigger_sfx(&app->audio, SFX_UI_CONFIRM);
+                dgs_app_transition(app, APP_STATE_MAIN_MENU);
+            }
+            break;
+        case APP_STATE_ERROR:
+            if (dgs_input_pressed(in, ACT_CONFIRM) || dgs_input_pressed(in, ACT_PAUSE)) {
+                dgs_app_transition(app, APP_STATE_EXIT);
+            }
+            break;
+        case APP_STATE_EXIT:
+            app->should_exit = true;
+            break;
+    }
+}

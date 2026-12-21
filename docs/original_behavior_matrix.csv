@@ -1,0 +1,17 @@
+id,scenario,initial_state,action,expected_result,source,verification_status
+BM-01,Boot to MainMenu,Boot,Auto load,Transitions Boot -> Loading -> MainMenu without crash,public-spec,UNIT_TESTED_HOST
+BM-02,Start New Game,MainMenu,Confirm Start,Enters Gameplay Story Lv 1 Round 1 with full pool of glasses,public-spec,UNIT_TESTED_HOST
+BM-03,Drink Shot Glass,Gameplay (Player turn),Select glass + A,Player intox rises by ABV (doubled if Blessing active); turn switches or resolves win/loss,public-spec,UNIT_TESTED_HOST
+BM-04,Check Card Preview,Gameplay (Player turn),Trigger Check on glass,Reveals ABV without drinking; blocked when rule Blind Pour is active,public-spec,UNIT_TESTED_HOST
+BM-05,Demon's Blessing,Gameplay (Player turn),Trigger Blessing,Next consumed glass applies 2x ABV,public-spec,UNIT_TESTED_HOST
+BM-06,Cool Off x3 Trigger,Gameplay,Use Cool Off 3 times before glass pick,Triggers Self-Pollution ending condition,public-spec,UNIT_TESTED_HOST
+BM-07,Overkill Bonus,Gameplay,Femme intox >= limit + 10,Awards bonus coins and marks overkill flag,public-spec,UNIT_TESTED_HOST
+BM-08,Lose With Candles,Gameplay (candles > 0),Player intox >= limit,Decrements candles by 1 and transitions to Result/BarHub,public-spec,UNIT_TESTED_HOST
+BM-09,Lose Without Candles,Gameplay (candles == 0),Player intox >= limit,Triggers Perdition ending,public-spec,UNIT_TESTED_HOST
+BM-10,Story Level Key Progression,Gameplay/Result,Win Story 1 then Story 2,Unlocks Silver Key then Golden Key,public-spec,UNIT_TESTED_HOST
+BM-11,Riveder le Stelle Ending,BarHub (Story 3 >=3 wins; both keys; 0 cursed),Enter Femme room,Unlocks Riveder le Stelle ending,public-spec,UNIT_TESTED_HOST
+BM-12,Goddess Regained Ending,BarHub (both keys; 0 cursed; 3 paintings ok),Enter Femme room,Unlocks Goddess Regained true ending,public-spec,UNIT_TESTED_HOST
+BM-13,Atomic Save & Recovery,Any state,Write save then corrupt primary file,Recovers cleanly from .bak without crash,design-req,UNIT_TESTED_HOST
+BM-14,Language Toggle RU/EN,Settings,Switch language,UI labels switch immediately between RU and EN,design-req,UNIT_TESTED_HOST
+BM-15,99 Showdowns Unlock,Ending (Paradise Lost),Unlock check,Unlocks secret mode; winning triggers A Toast to Hell,public-spec,UNIT_TESTED_HOST
+BM-16,Exact Original Timing & Audio Match,Original Win64 1.0.2,Compare side-by-side,Matches original timings/SFX/animations,original-binary,NOT TESTED (BLK-001)

@@ -1,0 +1,64 @@
+# drunken-goddess-switch Makefile
+# Targets:
+#   make switch   -> builds build/drunken-goddess-switch.nro (requires devkitA64 + libnx + SDL2)
+#   make test     -> builds & runs host unit/integration/stress tests
+
+TARGET      := drunken-goddess-switch
+APP_TITLE   := Drunken Goddess Switch
+APP_AUTHOR  := Clean-Room Homebrew Team
+APP_VERSION := 0.1.0-alpha
+
+BUILD_DIR   := build
+CORE_SRCS   := \
+	src/core/types.c \
+	src/core/rng.c \
+	src/core/crc32.c \
+	src/core/utf8.c \
+	src/diagnostics/diag.c \
+	src/input/input.c \
+	src/resources/resources.c \
+	src/save/save.c \
+	src/audio/audio.c \
+	src/gameplay/game_state.c \
+	src/app/app.c
+
+SWITCH_SRCS := $(CORE_SRCS) \
+	src/renderer/font_8x8.c \
+	src/renderer/renderer_sdl2.c \
+	src/ui/ui_screens.c \
+	src/platform/switch/main_switch.c
+
+.PHONY: all switch test clean
+
+all: switch
+
+test:
+	@mkdir -p $(BUILD_DIR)
+	gcc -std=c11 -O2 -Wall -Wextra -Werror -D_POSIX_C_SOURCE=200809L \
+		$(CORE_SRCS) tests/test_runner.c -lm -o $(BUILD_DIR)/test_runner
+	./$(BUILD_DIR)/test_runner
+
+switch:
+	@mkdir -p $(BUILD_DIR)
+	$(eval DEVKITPRO ?= /opt/devkitpro)
+	$(eval PORTLIBS  := $(DEVKITPRO)/portlibs/switch)
+	$(eval LIBNX     := $(DEVKITPRO)/libnx)
+	$(eval CC_SW     := $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-gcc)
+	$(eval ELF2NRO   := $(DEVKITPRO)/tools/bin/elf2nro)
+	$(eval NACPTOOL  := $(DEVKITPRO)/tools/bin/nacptool)
+	$(CC_SW) -std=gnu11 -O2 -Wall -Wextra -Werror \
+		-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE \
+		-ffunction-sections -fdata-sections -D__SWITCH__ \
+		-I$(LIBNX)/include -I$(PORTLIBS)/include -I$(PORTLIBS)/include/SDL2 \
+		$(SWITCH_SRCS) \
+		-specs=$(LIBNX)/switch.specs -g \
+		-L$(PORTLIBS)/lib -L$(LIBNX)/lib \
+		-lSDL2 -lEGL -lglapi -ldrm_nouveau -lnx -lstdc++ -lm -lpthread \
+		-Wl,--gc-sections \
+		-o $(BUILD_DIR)/$(TARGET).elf
+	$(NACPTOOL) --create "$(APP_TITLE)" "$(APP_AUTHOR)" "$(APP_VERSION)" $(BUILD_DIR)/$(TARGET).nacp
+	$(ELF2NRO) $(BUILD_DIR)/$(TARGET).elf $(BUILD_DIR)/$(TARGET).nro --nacp=$(BUILD_DIR)/$(TARGET).nacp
+	@ls -lh $(BUILD_DIR)/$(TARGET).nro
+
+clean:
+	rm -rf $(BUILD_DIR)

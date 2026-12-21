@@ -1,0 +1,24 @@
+# Never commit commercial game files, dumps, keys, or extracted assets
+input/
+private_assets/
+build/
+release/
+*.exe
+*.dll
+*.pak
+*.utoc
+*.ucas
+*.uasset
+*.umap
+*.sav
+*.bak
+*.nro
+*.nacp
+*.elf
+*.o
+*.d
+*.log
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store

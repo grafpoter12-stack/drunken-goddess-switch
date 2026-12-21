@@ -1,0 +1,15 @@
+{
+  "project_name": "drunken-goddess-switch",
+  "source_title": "Drunken Goddess Reflux / Pukey Goddess Shot Trick",
+  "source_version": "1.0.2",
+  "source_location": "./input/original_game",
+  "target_platform": "Nintendo Switch",
+  "target_os": "Atmosphere homebrew",
+  "target_artifact": "NRO",
+  "porthub_reference": "https://porthub.fun/#port/0530ebad-8599-4b45-9d7d-5eeb77b1bebb",
+  "offline_runtime_required": true,
+  "allow_windows_emulation_in_final": false,
+  "allow_streaming_in_final": false,
+  "implementation_mode": "clean-room-prototype-pending-legal-source",
+  "sd_install_dir": "sdmc:/switch/drunken-goddess-switch/"
+}

@@ -1,0 +1,25 @@
+drunken-goddess-switch
+Copyright (c) 2026 Project Contributors
+
+This repository contains ONLY original clean-room code, documentation, build scripts,
+tests, and tooling created for the Nintendo Switch homebrew port project.
+
+NO original commercial game files, EXE/DLL binaries, copyrighted artwork, audio, text
+dumps, keys, or proprietary Unreal Engine SDK code are included or distributed.
+
+Third-party tools and references consulted (no code copied unless licensed and noted):
+- devkitPro / devkitA64 / libnx (ISC / GPL toolchain, build-time dependency only)
+- SDL2 for Nintendo Switch (zlib license, optional/checked per build)
+- Liberation Mono Bold bitmap glyph rasterization (OFL-1.1, see LICENSES/OFL-LiberationMono.txt)
+- REA (Reverse Engineer Anything) — https://github.com/morluto/rea (MIT license)
+- PortHub Switch catalog — https://porthub.fun/ (reference metadata only)
+- Architectural studies of public Switch homebrew repositories (NO code copied):
+  - HolyJoey/buckshot-roulette-nx (GPL-3.0)
+  - Ananasiy/shrekNX (MIT)
+  - averne/SpaceCadetPinball-NX (MIT)
+  - ipungsx/TCRSVx360-Port-Switch (GPL-3.0)
+  - Bizzerowasnotavailable/beatbanger-nx (custom/noassert)
+  - saekaze/th15-switch (CC0-1.0)
+
+If you supply your own legally obtained copy of Drunken Goddess Reflux / Pukey Goddess
+Shot Trick into ./input/original_game, keep it strictly local and out of version control.

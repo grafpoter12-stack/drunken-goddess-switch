@@ -1,0 +1,4 @@
+# NO LOCAL GAME FILES PRESENT (BLK-001).
+# Do NOT fabricate SHA-256 hashes.
+# Once the legally obtained copy is placed in ./input/original_game, generate real hashes via:
+#   python3 tools/asset_pipeline/inspect_and_pack.py ./input/original_game --sha256 ./reports/source_hashes.sha256
