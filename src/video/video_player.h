@@ -25,5 +25,6 @@ bool dgs_video_is_playing(const DgsVideoPlayer *vp);
 bool dgs_video_has_finished(const DgsVideoPlayer *vp);
 bool dgs_video_has_frame(const DgsVideoPlayer *vp);
 const char *dgs_video_current_path(const DgsVideoPlayer *vp);
+const char *dgs_video_last_error(const DgsVideoPlayer *vp);
 
 #endif

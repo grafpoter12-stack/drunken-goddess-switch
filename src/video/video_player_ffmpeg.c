@@ -43,6 +43,7 @@ struct DgsVideoPlayer {
     int volume; /* 0..100 */
     bool muted;
     char current_path[512];
+    char last_error[160];
 
     uint8_t *audio_buf;
     int audio_buf_cap;
@@ -142,16 +143,25 @@ bool dgs_video_open(DgsVideoPlayer *vp, const char *path, bool loop) {
     vp->finished = false;
     vp->loop = loop;
 
-    if (avformat_open_input(&vp->fmt_ctx, path, NULL, NULL) < 0) {
+    int err = avformat_open_input(&vp->fmt_ctx, path, NULL, NULL);
+    if (err < 0) {
+        char ebuf[96];
+        av_strerror(err, ebuf, sizeof(ebuf));
+        snprintf(vp->last_error, sizeof(vp->last_error), "open: %s", ebuf);
         return false;
     }
-    if (avformat_find_stream_info(vp->fmt_ctx, NULL) < 0) {
+    err = avformat_find_stream_info(vp->fmt_ctx, NULL);
+    if (err < 0) {
+        char ebuf[96];
+        av_strerror(err, ebuf, sizeof(ebuf));
+        snprintf(vp->last_error, sizeof(vp->last_error), "stream_info: %s", ebuf);
         close_media(vp);
         return false;
     }
 
     vp->vstream_idx = av_find_best_stream(vp->fmt_ctx, AVMEDIA_TYPE_VIDEO, -1, -1, NULL, 0);
     if (vp->vstream_idx < 0) {
+        snprintf(vp->last_error, sizeof(vp->last_error), "no video stream");
         close_media(vp);
         return false;
     }
@@ -159,21 +169,28 @@ bool dgs_video_open(DgsVideoPlayer *vp, const char *path, bool loop) {
     AVStream *vs = vp->fmt_ctx->streams[vp->vstream_idx];
     const AVCodec *vcodec = avcodec_find_decoder(vs->codecpar->codec_id);
     if (!vcodec) {
+        snprintf(vp->last_error, sizeof(vp->last_error), "no decoder id=%d", (int)vs->codecpar->codec_id);
         close_media(vp);
         return false;
     }
     vp->vdec_ctx = avcodec_alloc_context3(vcodec);
     if (!vp->vdec_ctx || avcodec_parameters_to_context(vp->vdec_ctx, vs->codecpar) < 0) {
+        snprintf(vp->last_error, sizeof(vp->last_error), "vdec alloc failed");
         close_media(vp);
         return false;
     }
     /* Fast multi-threaded software H.264 decode on Switch Cortex-A57 */
     vp->vdec_ctx->thread_count = 3;
     vp->vdec_ctx->thread_type = FF_THREAD_SLICE;
-    if (avcodec_open2(vp->vdec_ctx, vcodec, NULL) < 0) {
+    err = avcodec_open2(vp->vdec_ctx, vcodec, NULL);
+    if (err < 0) {
+        char ebuf[96];
+        av_strerror(err, ebuf, sizeof(ebuf));
+        snprintf(vp->last_error, sizeof(vp->last_error), "avcodec_open2: %s", ebuf);
         close_media(vp);
         return false;
     }
+    vp->last_error[0] = '\0';
 
     vp->v_time_base = av_q2d(vs->time_base);
     double fps = av_q2d(vs->avg_frame_rate);
@@ -383,4 +400,8 @@ bool dgs_video_has_frame(const DgsVideoPlayer *vp) {
 
 const char *dgs_video_current_path(const DgsVideoPlayer *vp) {
     return vp ? vp->current_path : "";
+}
+
+const char *dgs_video_last_error(const DgsVideoPlayer *vp) {
+    return vp ? vp->last_error : "";
 }

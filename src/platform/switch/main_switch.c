@@ -18,9 +18,54 @@
 #define DGS_DATA_DIR "."
 #endif
 
+static char g_data_dir[256] = DGS_DATA_DIR;
+static char g_debug_banner[384] = "";
+
 static bool file_exists(const char *path) {
     struct stat st;
     return stat(path, &st) == 0 && S_ISREG(st.st_mode);
+}
+
+static void log_diag(const char *msg) {
+    char lp[320];
+    snprintf(lp, sizeof(lp), "%s/debug.log", g_data_dir);
+    FILE *f = fopen(lp, "a");
+    if (f) {
+        fprintf(f, "%s\n", msg);
+        fclose(f);
+    }
+    snprintf(g_debug_banner, sizeof(g_debug_banner), "%s", msg);
+}
+
+static void resolve_data_dir(const char *argv0) {
+    const char *candidates[4];
+    char argv_dir[256] = "";
+    int n = 0;
+
+    if (argv0 && argv0[0]) {
+        const char *slash = strrchr(argv0, '/');
+        if (slash && slash > argv0 && (size_t)(slash - argv0) < sizeof(argv_dir) - 1) {
+            size_t len = (size_t)(slash - argv0);
+            memcpy(argv_dir, argv0, len);
+            argv_dir[len] = '\0';
+            candidates[n++] = argv_dir;
+        }
+    }
+    candidates[n++] = "sdmc:/switch/drunken-goddess-switch";
+    candidates[n++] = "sdmc:/switch";
+    candidates[n++] = ".";
+
+    for (int i = 0; i < n; ++i) {
+        char probe[320];
+        snprintf(probe, sizeof(probe), "%s/movies/T_PRERENDER_TITLE.mp4", candidates[i]);
+        if (file_exists(probe)) {
+            snprintf(g_data_dir, sizeof(g_data_dir), "%s", candidates[i]);
+            return;
+        }
+    }
+    if (argv_dir[0]) {
+        snprintf(g_data_dir, sizeof(g_data_dir), "%s", argv_dir);
+    }
 }
 
 static bool play_clip(DgsVideoPlayer *vp, DgsRng *rng, DgsClipEvent ev, float femme_ratio, bool loop) {
@@ -28,9 +73,20 @@ static bool play_clip(DgsVideoPlayer *vp, DgsRng *rng, DgsClipEvent ev, float fe
     const char *fn = dgs_clip_filename(ev, femme_ratio, rng);
     if (!fn) return false;
     char path[512];
-    snprintf(path, sizeof(path), "%s/movies/%s", DGS_DATA_DIR, fn);
-    if (!file_exists(path)) return false;
-    return dgs_video_open(vp, path, loop);
+    snprintf(path, sizeof(path), "%s/movies/%s", g_data_dir, fn);
+    if (!file_exists(path)) {
+        char msg[384];
+        snprintf(msg, sizeof(msg), "MISSING: %s", fn);
+        log_diag(msg);
+        return false;
+    }
+    bool ok = dgs_video_open(vp, path, loop);
+    if (!ok) {
+        char msg[384];
+        snprintf(msg, sizeof(msg), "FFMPEG ERR (%s): %s", fn, dgs_video_last_error(vp));
+        log_diag(msg);
+    }
+    return ok;
 }
 
 static DgsClipEvent pick_standby(float femme_ratio) {
@@ -94,12 +150,11 @@ static uint32_t read_platform_buttons(bool *connected) {
 }
 
 int main(int argc, char **argv) {
-    (void)argc;
-    (void)argv;
+    resolve_data_dir(argc > 0 ? argv[0] : NULL);
 
 #ifdef __SWITCH__
     mkdir("sdmc:/switch", 0777);
-    mkdir(DGS_DATA_DIR, 0777);
+    mkdir(g_data_dir, 0777);
 #endif
 
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_EVENTS) != 0) {
@@ -113,20 +168,31 @@ int main(int argc, char **argv) {
     }
 
     /* Load crisp OFL serif TTF font with Cyrillic + Latin if present on SD */
-    char font_path[256];
-    snprintf(font_path, sizeof(font_path), "%s/fonts/LiberationSerif-Bold.ttf", DGS_DATA_DIR);
-    (void)dgs_renderer_load_ttf(renderer, font_path);
+    char font_path[320];
+    snprintf(font_path, sizeof(font_path), "%s/fonts/LiberationSerif-Bold.ttf", g_data_dir);
+    bool ttf_ok = dgs_renderer_load_ttf(renderer, font_path);
 
     /* Detect whether the local video pack exists on SD */
-    char title_probe[256];
-    snprintf(title_probe, sizeof(title_probe), "%s/movies/T_PRERENDER_TITLE.mp4", DGS_DATA_DIR);
+    char title_probe[320];
+    snprintf(title_probe, sizeof(title_probe), "%s/movies/T_PRERENDER_TITLE.mp4", g_data_dir);
     bool has_movies = file_exists(title_probe);
+    {
+        char boot_msg[384];
+        snprintf(boot_msg, sizeof(boot_msg), "BOOT dir=%s movies=%d ttf=%d", g_data_dir, has_movies ? 1 : 0, ttf_ok ? 1 : 0);
+        log_diag(boot_msg);
+        if (!has_movies) {
+            snprintf(g_debug_banner, sizeof(g_debug_banner),
+                     "NO MOVIES: put movies/ in %s/", g_data_dir);
+        } else {
+            g_debug_banner[0] = '\0';
+        }
+    }
 
     DgsApp app;
-    char save_path[256];
-    char manifest_path[256];
-    snprintf(save_path, sizeof(save_path), "%s/save.dat", DGS_DATA_DIR);
-    snprintf(manifest_path, sizeof(manifest_path), "%s/manifest.json", DGS_DATA_DIR);
+    char save_path[320];
+    char manifest_path[320];
+    snprintf(save_path, sizeof(save_path), "%s/save.dat", g_data_dir);
+    snprintf(manifest_path, sizeof(manifest_path), "%s/manifest.json", g_data_dir);
 
     uint32_t seed = (uint32_t)SDL_GetPerformanceCounter() ^ 0x51F3A9C7u;
     dgs_app_init(&app, save_path, manifest_path, seed);
@@ -330,6 +396,10 @@ int main(int argc, char **argv) {
             dgs_video_render(vp, dgs_renderer_get_sdl(renderer));
         }
         dgs_ui_render(renderer, &app, vp && dgs_video_has_frame(vp), false);
+        if (g_debug_banner[0]) {
+            dgs_renderer_rect_fill(renderer, 16, 16, 1248, 34, dgs_rgba(120, 18, 28, 225));
+            dgs_renderer_text(renderer, 28, 22, 1, dgs_rgba(255, 240, 200, 255), g_debug_banner);
+        }
         dgs_renderer_end(renderer);
     }
 
