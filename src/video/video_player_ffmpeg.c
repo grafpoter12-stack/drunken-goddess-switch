@@ -20,6 +20,9 @@ struct DgsVideoPlayer {
     int tex_h;
 
     AVFormatContext *fmt_ctx;
+    AVIOContext *avio_ctx;
+    uint8_t *avio_buf;
+    FILE *fp;
     AVCodecContext *vdec_ctx;
     AVCodecContext *adec_ctx;
     SwrContext *swr_ctx;
@@ -55,6 +58,29 @@ struct DgsVideoPlayer {
     int audio_buf_cap;
 };
 
+static int dgs_avio_read(void *opaque, uint8_t *buf, int buf_size) {
+    FILE *f = (FILE *)opaque;
+    if (!f) return AVERROR_EOF;
+    size_t n = fread(buf, 1, (size_t)buf_size, f);
+    if (n == 0) return AVERROR_EOF;
+    return (int)n;
+}
+
+static int64_t dgs_avio_seek(void *opaque, int64_t offset, int whence) {
+    FILE *f = (FILE *)opaque;
+    if (!f) return -1;
+    if (whence == AVSEEK_SIZE) {
+        long cur = ftell(f);
+        if (fseek(f, 0, SEEK_END) != 0) return -1;
+        long sz = ftell(f);
+        fseek(f, cur, SEEK_SET);
+        return (int64_t)sz;
+    }
+    int w = whence & ~AVSEEK_FORCE;
+    if (fseek(f, (long)offset, w) != 0) return -1;
+    return (int64_t)ftell(f);
+}
+
 static void close_media(DgsVideoPlayer *vp) {
     if (vp->sws_ctx) {
         sws_freeContext(vp->sws_ctx);
@@ -75,6 +101,16 @@ static void close_media(DgsVideoPlayer *vp) {
     if (vp->fmt_ctx) {
         avformat_close_input(&vp->fmt_ctx);
         vp->fmt_ctx = NULL;
+    }
+    if (vp->avio_ctx) {
+        av_freep(&vp->avio_ctx->buffer);
+        avio_context_free(&vp->avio_ctx);
+        vp->avio_ctx = NULL;
+        vp->avio_buf = NULL;
+    }
+    if (vp->fp) {
+        fclose(vp->fp);
+        vp->fp = NULL;
     }
     vp->vstream_idx = -1;
     vp->astream_idx = -1;
@@ -225,11 +261,44 @@ bool dgs_video_open(DgsVideoPlayer *vp, const char *path, bool loop) {
     vp->finished = false;
     vp->loop = loop;
 
-    int err = avformat_open_input(&vp->fmt_ctx, path, NULL, NULL);
+    /* Open file via standard POSIX FILE* + custom AVIOContext so Switch sdmc:/ paths
+     * are NEVER misinterpreted as FFmpeg URL protocol schemes! */
+    vp->fp = fopen(path, "rb");
+    if (!vp->fp) {
+        snprintf(vp->last_error, sizeof(vp->last_error), "fopen failed: %s", path);
+        return false;
+    }
+    const int io_buf_sz = 65536;
+    vp->avio_buf = (uint8_t *)av_malloc((size_t)io_buf_sz);
+    if (!vp->avio_buf) {
+        snprintf(vp->last_error, sizeof(vp->last_error), "av_malloc failed");
+        close_media(vp);
+        return false;
+    }
+    vp->avio_ctx = avio_alloc_context(vp->avio_buf, io_buf_sz, 0, vp->fp,
+                                      dgs_avio_read, NULL, dgs_avio_seek);
+    if (!vp->avio_ctx) {
+        av_freep(&vp->avio_buf);
+        snprintf(vp->last_error, sizeof(vp->last_error), "avio_alloc_context failed");
+        close_media(vp);
+        return false;
+    }
+    vp->fmt_ctx = avformat_alloc_context();
+    if (!vp->fmt_ctx) {
+        snprintf(vp->last_error, sizeof(vp->last_error), "avformat_alloc_context failed");
+        close_media(vp);
+        return false;
+    }
+    vp->fmt_ctx->pb = vp->avio_ctx;
+    vp->fmt_ctx->flags |= AVFMT_FLAG_CUSTOM_IO;
+
+    int err = avformat_open_input(&vp->fmt_ctx, NULL, NULL, NULL);
     if (err < 0) {
         char ebuf[96];
         av_strerror(err, ebuf, sizeof(ebuf));
         snprintf(vp->last_error, sizeof(vp->last_error), "open: %s", ebuf);
+        vp->fmt_ctx = NULL; /* freed by avformat_open_input on failure */
+        close_media(vp);
         return false;
     }
     err = avformat_find_stream_info(vp->fmt_ctx, NULL);

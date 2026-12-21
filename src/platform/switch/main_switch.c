@@ -85,6 +85,8 @@ static bool play_clip(DgsVideoPlayer *vp, DgsRng *rng, DgsClipEvent ev, float fe
         char msg[384];
         snprintf(msg, sizeof(msg), "FFMPEG ERR (%s): %s", fn, dgs_video_last_error(vp));
         log_diag(msg);
+    } else {
+        g_debug_banner[0] = '\0';
     }
     return ok;
 }

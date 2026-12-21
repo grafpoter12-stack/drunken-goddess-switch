@@ -3,14 +3,30 @@
 #include "../core/utf8.h"
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#define DGS_TTF_CACHE_CAP 64
+
+typedef struct {
+    bool used;
+    int font_idx;
+    uint32_t color_key;
+    uint32_t last_used;
+    char text[160];
+    SDL_Texture *tex;
+    int w;
+    int h;
+} TtfCacheEntry;
 
 struct DgsRenderer {
     SDL_Window *window;
     SDL_Renderer *sdl;
     TTF_Font *fonts[4]; /* scale 1->18, 2->23, 3->34, 4->50 */
     bool ttf_ready;
+    TtfCacheEntry cache[DGS_TTF_CACHE_CAP];
+    uint32_t cache_tick;
 };
 
 DgsRenderer *dgs_renderer_create_sdl2(const char *title) {
@@ -74,8 +90,19 @@ SDL_Renderer *dgs_renderer_get_sdl(DgsRenderer *r) {
     return r ? r->sdl : NULL;
 }
 
+static void clear_ttf_cache(DgsRenderer *r) {
+    for (int i = 0; i < DGS_TTF_CACHE_CAP; ++i) {
+        if (r->cache[i].tex) {
+            SDL_DestroyTexture(r->cache[i].tex);
+            r->cache[i].tex = NULL;
+        }
+        r->cache[i].used = false;
+    }
+}
+
 void dgs_renderer_destroy(DgsRenderer *r) {
     if (!r) return;
+    clear_ttf_cache(r);
     for (int i = 0; i < 4; ++i) {
         if (r->fonts[i]) TTF_CloseFont(r->fonts[i]);
     }
@@ -158,37 +185,85 @@ int dgs_renderer_text_width(const DgsRenderer *r, int scale, const char *utf8) {
     return chars * 8 * scale;
 }
 
-static void draw_ttf_line(DgsRenderer *r, TTF_Font *f, int x, int y, DgsColor c, const char *utf8) {
+static void draw_ttf_line(DgsRenderer *r, int font_idx, TTF_Font *f, int x, int y, DgsColor c, const char *utf8) {
     if (!utf8 || !utf8[0]) return;
-    SDL_Color sh = {0, 0, 0, 210};
-    SDL_Surface *ss = TTF_RenderUTF8_Blended(f, utf8, sh);
-    if (ss) {
-        SDL_Texture *st = SDL_CreateTextureFromSurface(r->sdl, ss);
-        if (st) {
-            SDL_Rect dst = {x + 2, y + 2, ss->w, ss->h};
-            SDL_RenderCopy(r->sdl, st, NULL, &dst);
-            SDL_DestroyTexture(st);
+    uint32_t ckey = ((uint32_t)c.r << 24) | ((uint32_t)c.g << 16) | ((uint32_t)c.b << 8) | (uint32_t)c.a;
+    r->cache_tick++;
+
+    /* Fast path: reuse cached blended shadow+text texture */
+    if (strlen(utf8) < sizeof(r->cache[0].text)) {
+        for (int i = 0; i < DGS_TTF_CACHE_CAP; ++i) {
+            TtfCacheEntry *e = &r->cache[i];
+            if (e->used && e->font_idx == font_idx && e->color_key == ckey && strcmp(e->text, utf8) == 0) {
+                e->last_used = r->cache_tick;
+                SDL_Rect dst = {x, y, e->w, e->h};
+                SDL_RenderCopy(r->sdl, e->tex, NULL, &dst);
+                return;
+            }
         }
-        SDL_FreeSurface(ss);
     }
 
+    SDL_Color sh = {0, 0, 0, 210};
     SDL_Color sc = {c.r, c.g, c.b, c.a};
-    SDL_Surface *s = TTF_RenderUTF8_Blended(f, utf8, sc);
-    if (!s) return;
-    SDL_Texture *t = SDL_CreateTextureFromSurface(r->sdl, s);
-    if (t) {
-        SDL_Rect dst = {x, y, s->w, s->h};
-        SDL_RenderCopy(r->sdl, t, NULL, &dst);
-        SDL_DestroyTexture(t);
+    SDL_Surface *s_fg = TTF_RenderUTF8_Blended(f, utf8, sc);
+    if (!s_fg) return;
+    SDL_Surface *s_sh = TTF_RenderUTF8_Blended(f, utf8, sh);
+
+    int out_w = s_fg->w + 2;
+    int out_h = s_fg->h + 2;
+    SDL_Surface *combo = SDL_CreateRGBSurfaceWithFormat(0, out_w, out_h, 32, SDL_PIXELFORMAT_ABGR8888);
+    if (combo) {
+        SDL_FillRect(combo, NULL, 0);
+        if (s_sh) {
+            SDL_SetSurfaceBlendMode(s_sh, SDL_BLENDMODE_BLEND);
+            SDL_Rect sh_dst = {2, 2, s_sh->w, s_sh->h};
+            SDL_BlitSurface(s_sh, NULL, combo, &sh_dst);
+        }
+        SDL_SetSurfaceBlendMode(s_fg, SDL_BLENDMODE_BLEND);
+        SDL_Rect fg_dst = {0, 0, s_fg->w, s_fg->h};
+        SDL_BlitSurface(s_fg, NULL, combo, &fg_dst);
     }
-    SDL_FreeSurface(s);
+    if (s_sh) SDL_FreeSurface(s_sh);
+    SDL_FreeSurface(s_fg);
+    if (!combo) return;
+
+    SDL_Texture *tex = SDL_CreateTextureFromSurface(r->sdl, combo);
+    SDL_FreeSurface(combo);
+    if (!tex) return;
+    SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+
+    SDL_Rect dst = {x, y, out_w, out_h};
+    SDL_RenderCopy(r->sdl, tex, NULL, &dst);
+
+    if (strlen(utf8) < sizeof(r->cache[0].text)) {
+        int slot = 0;
+        uint32_t oldest = r->cache_tick + 1;
+        for (int i = 0; i < DGS_TTF_CACHE_CAP; ++i) {
+            if (!r->cache[i].used) { slot = i; break; }
+            if (r->cache[i].last_used < oldest) { oldest = r->cache[i].last_used; slot = i; }
+        }
+        if (r->cache[slot].tex) SDL_DestroyTexture(r->cache[slot].tex);
+        r->cache[slot].used = true;
+        r->cache[slot].font_idx = font_idx;
+        r->cache[slot].color_key = ckey;
+        r->cache[slot].last_used = r->cache_tick;
+        r->cache[slot].tex = tex;
+        r->cache[slot].w = out_w;
+        r->cache[slot].h = out_h;
+        snprintf(r->cache[slot].text, sizeof(r->cache[slot].text), "%s", utf8);
+    } else {
+        SDL_DestroyTexture(tex);
+    }
 }
 
 void dgs_renderer_text(DgsRenderer *r, int x, int y, int scale, DgsColor c, const char *utf8) {
     if (!r || !utf8 || !utf8[0] || scale <= 0) return;
+    int font_idx = scale - 1;
+    if (font_idx < 0) font_idx = 0;
+    if (font_idx > 3) font_idx = 3;
     TTF_Font *f = pick_font(r, scale);
     if (f) {
-        draw_ttf_line(r, f, x, y, c, utf8);
+        draw_ttf_line(r, font_idx, f, x, y, c, utf8);
         return;
     }
 
