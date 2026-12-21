@@ -287,9 +287,22 @@ int main(int argc, char **argv) {
                 (void)play_clip(vp, &app.game.rng, CLIP_TITLE_LOOP, 0.0f, true);
             }
             dgs_video_update(vp, dt);
+            const char *verr = dgs_video_last_error(vp);
+            if (verr && verr[0]) snprintf(g_debug_banner, sizeof(g_debug_banner), "%s", verr);
             dgs_renderer_begin(renderer, dgs_rgba(6, 2, 6, 255));
             dgs_video_render(vp, dgs_renderer_get_sdl(renderer));
             dgs_ui_render(renderer, &app, dgs_video_has_frame(vp), true);
+            if (g_debug_banner[0]) {
+                dgs_renderer_rect_fill(renderer, 16, 16, 1248, 34, dgs_rgba(120, 18, 28, 225));
+                dgs_renderer_text(renderer, 28, 22, 1, dgs_rgba(255, 240, 200, 255), g_debug_banner);
+            }
+            {
+                char stat_line[384];
+                snprintf(stat_line, sizeof(stat_line), "v%s | mov=%d | ttf=%d | fr=%u | %s",
+                         DGS_APP_VERSION, has_movies ? 1 : 0, ttf_ok ? 1 : 0,
+                         dgs_video_frames_decoded(vp), g_data_dir);
+                dgs_renderer_text(renderer, 16, 690, 1, dgs_rgba(220, 210, 195, 200), stat_line);
+            }
             dgs_renderer_end(renderer);
             continue;
         }
@@ -389,6 +402,8 @@ int main(int argc, char **argv) {
             last_f_intox = app.game.femme_intox;
 
             dgs_video_update(vp, dt);
+            const char *verr = dgs_video_last_error(vp);
+            if (verr && verr[0]) snprintf(g_debug_banner, sizeof(g_debug_banner), "%s", verr);
         }
 
         dgs_renderer_begin(renderer, dgs_rgba(8, 3, 8, 255));
@@ -399,6 +414,13 @@ int main(int argc, char **argv) {
         if (g_debug_banner[0]) {
             dgs_renderer_rect_fill(renderer, 16, 16, 1248, 34, dgs_rgba(120, 18, 28, 225));
             dgs_renderer_text(renderer, 28, 22, 1, dgs_rgba(255, 240, 200, 255), g_debug_banner);
+        }
+        {
+            char stat_line[384];
+            snprintf(stat_line, sizeof(stat_line), "v%s | mov=%d | ttf=%d | fr=%u | %s",
+                     DGS_APP_VERSION, has_movies ? 1 : 0, ttf_ok ? 1 : 0,
+                     vp ? dgs_video_frames_decoded(vp) : 0u, g_data_dir);
+            dgs_renderer_text(renderer, 16, 690, 1, dgs_rgba(220, 210, 195, 200), stat_line);
         }
         dgs_renderer_end(renderer);
     }

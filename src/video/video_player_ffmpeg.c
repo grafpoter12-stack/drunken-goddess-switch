@@ -6,6 +6,7 @@
 #include <libavutil/imgutils.h>
 #include <libavutil/opt.h>
 #include <libswresample/swresample.h>
+#include <libswscale/swscale.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,9 +23,14 @@ struct DgsVideoPlayer {
     AVCodecContext *vdec_ctx;
     AVCodecContext *adec_ctx;
     SwrContext *swr_ctx;
+    struct SwsContext *sws_ctx;
     AVPacket *pkt;
     AVFrame *vframe;
     AVFrame *aframe;
+    uint8_t *rgba_buf;
+    int rgba_stride;
+    bool use_rgba_fallback;
+    uint32_t frames_decoded;
 
     int vstream_idx;
     int astream_idx;
@@ -50,6 +56,10 @@ struct DgsVideoPlayer {
 };
 
 static void close_media(DgsVideoPlayer *vp) {
+    if (vp->sws_ctx) {
+        sws_freeContext(vp->sws_ctx);
+        vp->sws_ctx = NULL;
+    }
     if (vp->swr_ctx) {
         swr_free(&vp->swr_ctx);
         vp->swr_ctx = NULL;
@@ -101,6 +111,7 @@ void dgs_video_destroy(DgsVideoPlayer *vp) {
     if (vp->pkt) av_packet_free(&vp->pkt);
     if (vp->vframe) av_frame_free(&vp->vframe);
     if (vp->aframe) av_frame_free(&vp->aframe);
+    free(vp->rgba_buf);
     free(vp->audio_buf);
     free(vp);
 }
@@ -122,13 +133,84 @@ void dgs_video_set_paused(DgsVideoPlayer *vp, bool paused) {
     }
 }
 
-static bool ensure_texture(DgsVideoPlayer *vp, int w, int h) {
+static bool ensure_texture(DgsVideoPlayer *vp, int w, int h, int pix_fmt) {
+    bool want_rgba = vp->use_rgba_fallback || (pix_fmt != AV_PIX_FMT_YUV420P);
     if (vp->texture && vp->tex_w == w && vp->tex_h == h) return true;
-    if (vp->texture) SDL_DestroyTexture(vp->texture);
-    vp->texture = SDL_CreateTexture(vp->sdl, SDL_PIXELFORMAT_IYUV, SDL_TEXTUREACCESS_STREAMING, w, h);
-    if (!vp->texture) return false;
+    if (vp->texture) {
+        SDL_DestroyTexture(vp->texture);
+        vp->texture = NULL;
+    }
+    if (!want_rgba) {
+        vp->texture = SDL_CreateTexture(vp->sdl, SDL_PIXELFORMAT_IYUV, SDL_TEXTUREACCESS_STREAMING, w, h);
+        if (vp->texture) {
+            SDL_SetTextureBlendMode(vp->texture, SDL_BLENDMODE_NONE);
+            vp->tex_w = w;
+            vp->tex_h = h;
+            return true;
+        }
+        snprintf(vp->last_error, sizeof(vp->last_error), "IYUV fail: %s (trying RGBA)", SDL_GetError());
+        vp->use_rgba_fallback = true;
+    }
+    vp->texture = SDL_CreateTexture(vp->sdl, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STREAMING, w, h);
+    if (!vp->texture) {
+        snprintf(vp->last_error, sizeof(vp->last_error), "RGBA tex fail: %s", SDL_GetError());
+        return false;
+    }
+    SDL_SetTextureBlendMode(vp->texture, SDL_BLENDMODE_NONE);
+    vp->rgba_stride = w * 4;
+    free(vp->rgba_buf);
+    vp->rgba_buf = (uint8_t *)malloc((size_t)vp->rgba_stride * (size_t)h);
+    if (!vp->rgba_buf) {
+        snprintf(vp->last_error, sizeof(vp->last_error), "rgba_buf OOM");
+        return false;
+    }
     vp->tex_w = w;
     vp->tex_h = h;
+    return true;
+}
+
+static bool upload_frame(DgsVideoPlayer *vp) {
+    int w = vp->vframe->width;
+    int h = vp->vframe->height;
+    int fmt = vp->vframe->format;
+    if (w <= 0 || h <= 0) return false;
+    if (!ensure_texture(vp, w, h, fmt)) return false;
+
+    if (!vp->use_rgba_fallback && fmt == AV_PIX_FMT_YUV420P) {
+        if (SDL_UpdateYUVTexture(vp->texture, NULL,
+                vp->vframe->data[0], vp->vframe->linesize[0],
+                vp->vframe->data[1], vp->vframe->linesize[1],
+                vp->vframe->data[2], vp->vframe->linesize[2]) == 0) {
+            vp->has_frame = true;
+            vp->frames_decoded++;
+            return true;
+        }
+        snprintf(vp->last_error, sizeof(vp->last_error), "UpdateYUV fail: %s", SDL_GetError());
+        vp->use_rgba_fallback = true;
+        SDL_DestroyTexture(vp->texture);
+        vp->texture = NULL;
+        if (!ensure_texture(vp, w, h, fmt)) return false;
+    }
+
+    if (!vp->sws_ctx) {
+        vp->sws_ctx = sws_getContext(w, h, (enum AVPixelFormat)fmt,
+                                     w, h, AV_PIX_FMT_RGBA,
+                                     SWS_FAST_BILINEAR, NULL, NULL, NULL);
+        if (!vp->sws_ctx) {
+            snprintf(vp->last_error, sizeof(vp->last_error), "sws_getContext fail");
+            return false;
+        }
+    }
+    uint8_t *dst_data[1] = { vp->rgba_buf };
+    int dst_lines[1] = { vp->rgba_stride };
+    sws_scale(vp->sws_ctx, (const uint8_t * const *)vp->vframe->data,
+              vp->vframe->linesize, 0, h, dst_data, dst_lines);
+    if (SDL_UpdateTexture(vp->texture, NULL, vp->rgba_buf, vp->rgba_stride) != 0) {
+        snprintf(vp->last_error, sizeof(vp->last_error), "UpdateTex fail: %s", SDL_GetError());
+        return false;
+    }
+    vp->has_frame = true;
+    vp->frames_decoded++;
     return true;
 }
 
@@ -179,9 +261,8 @@ bool dgs_video_open(DgsVideoPlayer *vp, const char *path, bool loop) {
         close_media(vp);
         return false;
     }
-    /* Fast multi-threaded software H.264 decode on Switch Cortex-A57 */
-    vp->vdec_ctx->thread_count = 3;
-    vp->vdec_ctx->thread_type = FF_THREAD_SLICE;
+    /* Single-threaded decode: safer on Switch libnx (zero pthread stack issues) */
+    vp->vdec_ctx->thread_count = 1;
     err = avcodec_open2(vp->vdec_ctx, vcodec, NULL);
     if (err < 0) {
         char ebuf[96];
@@ -312,13 +393,7 @@ bool dgs_video_update(DgsVideoPlayer *vp, float dt_sec) {
     /* Show first frame immediately on open */
     if (vp->clock_sec == 0.0 && vp->next_frame_pts == 0.0) {
         if (decode_next_video_frame(vp)) {
-            if (ensure_texture(vp, vp->vframe->width, vp->vframe->height)) {
-                SDL_UpdateYUVTexture(vp->texture, NULL,
-                    vp->vframe->data[0], vp->vframe->linesize[0],
-                    vp->vframe->data[1], vp->vframe->linesize[1],
-                    vp->vframe->data[2], vp->vframe->linesize[2]);
-                vp->has_frame = true;
-            }
+            (void)upload_frame(vp);
             vp->next_frame_pts = vp->frame_duration;
             vp->clock_sec += (double)dt_sec;
             return true;
@@ -338,14 +413,7 @@ bool dgs_video_update(DgsVideoPlayer *vp, float dt_sec) {
                 vp->clock_sec = 0.0;
                 vp->next_frame_pts = 0.0;
                 if (decode_next_video_frame(vp)) {
-                    if (ensure_texture(vp, vp->vframe->width, vp->vframe->height)) {
-                        SDL_UpdateYUVTexture(vp->texture, NULL,
-                            vp->vframe->data[0], vp->vframe->linesize[0],
-                            vp->vframe->data[1], vp->vframe->linesize[1],
-                            vp->vframe->data[2], vp->vframe->linesize[2]);
-                        vp->has_frame = true;
-                        updated = true;
-                    }
+                    updated = upload_frame(vp);
                     vp->next_frame_pts = vp->frame_duration;
                 }
             } else {
@@ -355,14 +423,7 @@ bool dgs_video_update(DgsVideoPlayer *vp, float dt_sec) {
             break;
         }
 
-        if (ensure_texture(vp, vp->vframe->width, vp->vframe->height)) {
-            SDL_UpdateYUVTexture(vp->texture, NULL,
-                vp->vframe->data[0], vp->vframe->linesize[0],
-                vp->vframe->data[1], vp->vframe->linesize[1],
-                vp->vframe->data[2], vp->vframe->linesize[2]);
-            vp->has_frame = true;
-            updated = true;
-        }
+        updated = upload_frame(vp);
         vp->next_frame_pts += vp->frame_duration;
     }
 
@@ -396,6 +457,10 @@ bool dgs_video_has_finished(const DgsVideoPlayer *vp) {
 
 bool dgs_video_has_frame(const DgsVideoPlayer *vp) {
     return vp && vp->has_frame;
+}
+
+uint32_t dgs_video_frames_decoded(const DgsVideoPlayer *vp) {
+    return vp ? vp->frames_decoded : 0u;
 }
 
 const char *dgs_video_current_path(const DgsVideoPlayer *vp) {
