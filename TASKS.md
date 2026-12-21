@@ -12,7 +12,7 @@
 - [x] Проверить документацию и `doctor --json` для `rea-agents` v7.1.0 (`reports/rea/setup.md`, `BLK-003`)
 - [x] Заполнить `reports/source_inventory.md`, `source_hashes.sha256`, `engine_identification.md`, `initial_risk_register.md`
 - [x] Подготовить `reports/porthub_architecture_review.md` и `reports/architecture_decision.md`
-- [ ] Локальная инвентаризация и REA-анализ оригинальных PE/ресурсов (**BLOCKED: BLK-001**)
+- [x] Локальная инвентаризация и статический анализ оригинальных PE/PAK/UTOC/VDF (**BLK-001 RESOLVED**)
 
 ## Stage 2 — PoC (Switch NRO)
 - [x] Собрать ARM64 `.nro` с `libnx` + `SDL2` (графика + Joy-Con/Pro Controller + аудио + сохранения + чтение manifest)

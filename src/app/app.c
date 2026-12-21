@@ -266,6 +266,15 @@ static void handle_bar_hub(DgsApp *app, const DgsInput *in) {
         app->hub_cursor = (app->hub_cursor + 1) % item_count;
         dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
     }
+    /* Official SteamInput VDF parity: L/R act as quick tab jump */
+    if (dgs_input_pressed(in, ACT_TRICK_SWAP)) {
+        app->hub_cursor = 0;
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+    }
+    if (dgs_input_pressed(in, ACT_TRICK_COOL)) {
+        app->hub_cursor = 5;
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+    }
     if (dgs_input_pressed(in, ACT_CANCEL)) {
         dgs_audio_trigger_sfx(&app->audio, SFX_UI_CANCEL);
         dgs_app_transition(app, APP_STATE_MAIN_MENU);

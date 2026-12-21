@@ -1,31 +1,27 @@
-# Source Inventory — Drunken Goddess Reflux / Pukey Goddess Shot Trick
+# Source Inventory — PUKEY GODDESS SHOT TRICK (Steam AppID 4150720)
 
-- **Дата:** 2026-12-21
-- **Ожидаемая директория:** `./input/original_game`
-- **Фактический статус:** **НЕ ПРЕДОСТАВЛЕНА** (см. `BLK-001`)
+- **Дата проверки:** 2026-12-21
+- **Источник:** Легальная установка Steam (`StateFlags=4`, `1 851 241 952` байт к загрузке)
+- **Локальный путь:** `/home/magister_fyoda/.local/share/Steam/steamapps/common/PUKEY_GODDESS_SHOT_TRICK`
+- **Итого файлов:** **26**
+- **Суммарный размер на диске:** **1 172 518 216 байт** (`~1.09 GiB`)
+- **Полный список SHA-256:** [source_hashes.sha256](source_hashes.sha256)
+- **Внутреннее кодовое имя проекта:** `Bacchus` (`PUKEY_GODDESS_SHOT_TRICK/Content/Bacchus/`)
 
-## Проверенные локальные пути
-| Путь | Наличие игры | Примечание |
-|---|---|---|
-| `/home/magister_fyoda/drunken-goddess-switch/input/original_game` | Нет | Директория пуста |
-| `/home/magister_fyoda/Загрузки/Telegram Desktop/` | Нет | Только `ТЗ_Drunken_Goddess_Switch_Port.md` и посторонние учебные файлы |
-| `/home/magister_fyoda/.local/share/Steam/steamapps/common/` | Нет | Установлена только `OxygenNotIncluded` |
+## Ключевые файлы
+| Файл | Размер (байт) | Тип / Назначение |
+|---|---:|---|
+| `PUKEY_GODDESS_SHOT_TRICK.exe` | 736 048 | PE32+ x86-64 UE5 bootstrap launcher (6 секций) |
+| `PUKEY_GODDESS_SHOT_TRICK/Binaries/Win64/PUKEY_GODDESS_SHOT_TRICK-Win64-Shipping.exe` | 151 393 064 | PE32+ x86-64 основной бинарник UE5.8 (8 секций) |
+| `PUKEY_GODDESS_SHOT_TRICK/Content/Paks/PUKEY_GODDESS_SHOT_TRICK-Windows.pak` | 592 471 391 | UE Pak v12 (`bEncryptedIndex=0`, 4 633 записи) |
+| `PUKEY_GODDESS_SHOT_TRICK/Content/Paks/PUKEY_GODDESS_SHOT_TRICK-Windows.ucas` | 390 163 568 | UE5 IoStore контейнер данных |
+| `PUKEY_GODDESS_SHOT_TRICK/Content/Paks/PUKEY_GODDESS_SHOT_TRICK-Windows.utoc` | 849 459 | UE5 IoStore TOC v8 (`container_flags=0x00`, не зашифрован) |
+| `PUKEY_GODDESS_SHOT_TRICK/Content/Paks/global.ucas` | 3 485 872 | Глобальный IoStore шейдеров/данных |
+| `PUKEY_GODDESS_SHOT_TRICK/Content/Paks/global.utoc` | 842 | Глобальный IoStore TOC v8 (`container_flags=0x00`) |
+| `Engine/Binaries/ThirdParty/Steamworks/Steamv164/Win64/steam_api64.dll` | 327 792 | Steamworks SDK v1.64 |
+| `PUKEY_GODDESS_SHOT_TRICK/Binaries/Win64/tbb12.dll`, `tbbmalloc.dll` | 459 632 | Intel TBB |
+| `Engine/Binaries/ThirdParty/DbgHelp/dbghelp.dll` | 2 232 688 | Отладочные символы / crash dumps |
+| `PUKEY_GODDESS_SHOT_TRICK/Config/SteamInput/*.vdf` | 10 файлов | Официальные раскладки контроллеров (вкл. `switch_pro_controller.vdf`, `switch_joycon_pair_controller.vdf`) |
+| `NOTICES.txt` | 111 | Уведомление FreeType |
 
-## Полученная ссылка в ТЗ
-- Magnet-ссылка на трекер `bt4.t-ru.org` (`Drunken Goddess Reflux / Pukey Goddess Shot Trick [P] [RUS + ENG + 13 / JPN] (2026, Arcade) (1.0.2) [Portable]`).
-- **Не использовалась** согласно ТЗ §2 (запрет загрузки пиратских копий с трекеров).
-
-## Неподтверждённые локальные характеристики (подлежат проверке после BLK-001)
-- Дерево файлов, размеры, SHA-256 — `NOT VERIFIED`
-- PE-типы EXE/DLL, архитектура, таблицы импорта/экспорта, строки — `NOT VERIFIED`
-- Архивы ресурсов (`.pak`/`.utoc`/`.ucas`/иные), локализации, конфиги, шрифты, аудио, видео — `NOT VERIFIED`
-- Сетевые зависимости и DRM (Steamworks API и т. п.) — `NOT VERIFIED`
-- Механизм сохранений и фактический способ запуска — `NOT VERIFIED`
-
-## Автоматизация
-После помещения легальной копии в `./input/original_game/` выполните:
-```bash
-python3 tools/asset_pipeline/inspect_and_pack.py ./input/original_game \
-  --out ./reports/asset_inventory_local.json \
-  --sha256 ./reports/source_hashes.sha256
-```
+> Примечание: в соответствии с ТЗ §2 никакие EXE/DLL/PAK/UCAS/VDF/MP4 файлы не копируются в Git и не публикуются.

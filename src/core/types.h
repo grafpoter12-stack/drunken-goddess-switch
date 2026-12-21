@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #define DGS_APP_NAME "Drunken Goddess Switch"
-#define DGS_APP_VERSION "0.1.0-alpha"
+#define DGS_APP_VERSION "0.2.0-rc1"
 #define DGS_LOGICAL_W 1280
 #define DGS_LOGICAL_H 720
 #define DGS_MAX_GLASSES 6

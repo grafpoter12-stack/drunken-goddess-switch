@@ -114,7 +114,7 @@ static void render_boot_or_loading(DgsRenderer *r, const DgsApp *app) {
     dgs_renderer_text_center(r, 640, 355, 2, dgs_rgba(225, 220, 210, 255),
         app->state == APP_STATE_BOOT ? "Booting clean-room runtime..." : app->resources.status_msg);
     dgs_renderer_text_center(r, 640, 420, 2, dgs_rgba(160, 145, 140, 255),
-        "Original assets NOT bundled (BLK-001). Procedural mode.");
+        "Ref target: UE5.8 (Bacchus / 85 MP4). Procedural runtime.");
 }
 
 static void render_main_menu(DgsRenderer *r, const DgsApp *app) {

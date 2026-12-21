@@ -6,7 +6,7 @@
 TARGET      := drunken-goddess-switch
 APP_TITLE   := Drunken Goddess Switch
 APP_AUTHOR  := Clean-Room Homebrew Team
-APP_VERSION := 0.1.0-alpha
+APP_VERSION := 0.2.0-rc1
 
 BUILD_DIR   := build
 CORE_SRCS   := \

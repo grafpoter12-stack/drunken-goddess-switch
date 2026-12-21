@@ -14,4 +14,5 @@ BM-12,Goddess Regained Ending,BarHub (both keys; 0 cursed; 3 paintings ok),Enter
 BM-13,Atomic Save & Recovery,Any state,Write save then corrupt primary file,Recovers cleanly from .bak without crash,design-req,UNIT_TESTED_HOST
 BM-14,Language Toggle RU/EN,Settings,Switch language,UI labels switch immediately between RU and EN,design-req,UNIT_TESTED_HOST
 BM-15,99 Showdowns Unlock,Ending (Paradise Lost),Unlock check,Unlocks secret mode; winning triggers A Toast to Hell,public-spec,UNIT_TESTED_HOST
-BM-16,Exact Original Timing & Audio Match,Original Win64 1.0.2,Compare side-by-side,Matches original timings/SFX/animations,original-binary,NOT TESTED (BLK-001)
+BM-16,Exact Original Timing & Audio Match,Original Win64 Steam 4150720,Compare side-by-side,Matches original UE5.8 timings/85 MP4 clips/SFX,original-binary,NOT TESTED (requires Ghidra + Switch tests)
+BM-17,Official Switch Input Parity,Original SteamInput VDF,Check A/B/D-pad/Stick/L/R/Menu,Matches switch_pro_controller.vdf action sets,original-vdf,IMPLEMENTED_AND_HOST_VERIFIED

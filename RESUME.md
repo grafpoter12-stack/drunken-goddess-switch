@@ -1,10 +1,11 @@
 # RESUME — drunken-goddess-switch
 
 - **Дата обновления:** 2026-12-21
-- **Текущий этап:** Stage 7 (Release v0.1.0-alpha собран и верифицирован на хосте; ожидаются BLK-001 и BLK-004)
+- **Текущий этап:** Release Candidate `v0.2.0-rc1` готов к завтрашним тестам на реальной Nintendo Switch (`BLK-001` RESOLVED!)
 - **Рабочая директория:** `/home/magister_fyoda/drunken-goddess-switch`
-- **Собранный артефакт:** `release/drunken-goddess-switch.nro` (`6 836 280` байт, SHA-256: `99f1cb93a0a01d78a5a05c3e7d8c2cd5815af275da8b02817693202d8e4e9e7c`)
+- **Собранный артефакт:** `release/drunken-goddess-switch.nro` (`6 836 280` байт, SHA-256: `754f8a859ced3297d2e3bf70d0e58f00b3937d4755e516ff6cb897bf3279f86c`)
 - **Проверенные тесты:** Python 3/3 PASS, C unit/integration/stress 261/261 PASS, Switch `.nro` `NRO0`/`ASET`/`SHA256SUMS` PASS, Switch hardware/emulator `NOT TESTED`.
+- **Чек-лист для теста:** `docs/SWITCH_TEST_CHECKLIST.md`
 
 ## Что нужно от заказчика для снятия критического блокера
 1. **BLK-001:** Поместить легально полученную локальную копию *Drunken Goddess Reflux / Pukey Goddess Shot Trick* (v1.0.2) в:

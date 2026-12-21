@@ -1,30 +1,25 @@
-# Engine Identification — Drunken Goddess Reflux / Pukey Goddess Shot Trick
+# Engine Identification — ПОДТВЕРЖДЕНО ЛОКАЛЬНО
 
-- **Статус подтверждения:** **НЕ ПОДТВЕРЖДЕНО ЛОКАЛЬНО** (ожидается `BLK-001`)
-- **Правило ТЗ §3:** «Не считай движок, версию движка, API или форматы ресурсов известными по названию раздачи. Подтверди всё локальным исследованием.»
+- **Статус:** **ПОДТВЕРЖДЕНО** по локальному бинарнику и архивам из Steam (`appid 4150720`).
+- **Движок:** **Unreal Engine 5.8**
+- **Точная строка сборки (UTF-16LE):** `++UE5+Release-5.8-CL-58902052`
+- **Кодовое имя игры:** `Bacchus`
+- **Исполняемый файл:** `PUKEY_GODDESS_SHOT_TRICK-Win64-Shipping.exe` (PE32+ x86-64, GUI, ImageBase `0x140000000`, 8 секций, `.text` = ~110 МБ, `151 393 064` байт)
 
-## Внешняя рабочая гипотеза (НЕ локальное доказательство)
-По открытым публичным источникам (Wikipedia, Steam Store, Drunken Goddess wiki):
-- **Предполагаемый разработчик / издатель:** WHO YOU / Alliance Arts
-- **Предполагаемый движок:** Unreal Engine 5 (публичная статья Wikipedia указывает UE5)
-- **Опубликованные системные требования Steam (Win64):**
-  - ОС: Windows 10/11 (64-bit)
-  - CPU: Intel Core i5-9400
-  - RAM: 8 GB
-  - GPU: NVIDIA GeForce GTX 1050 Ti (4 GB VRAM)
-  - Диск: 2 GB
-  - Примечание: Steam Deck Verified
-- **Уровень уверенности:** **СРЕДНИЙ** (внешние метаданные без осмотра бинарника).
+## Подтверждённые подсистемы (маркеры и импорты PE)
+| Подсистема | Доказательство | Примечание |
+|---|---|---|
+| Графика | `D3D12` (3), `D3D11` (6), `dxgi.dll`, `OPENGL32.dll`, `Vulkan=0` | Основной путь UE5.8 (Lumen=86, Nanite=82, Niagara=1068) |
+| Аудио | `XAudio2` (3), `DSOUND.dll`, `OggVorbis` (1); Wwise=0, FMOD=0 | Штатный UE AudioMixer + Ogg/Vorbis |
+| Видео | **85 файлов `.mp4`** в `Content/Bacchus/Movie/` (Bink=0) | Основная анимация Femme и игрока — **пререндеренные MP4**! |
+| Ввод | `EnhancedInput` (42), Steam Input VDF (`switch_pro`, `switch_joycon_pair`) | Два action set: `GameControls` и `SearchControls` |
+| UI и шрифты | `CommonUI` (38), `UINavigation`, `FreeType` (`NOTICES.txt`), 46 файлов шрифтов | Вкл. `Amarante`, `Oswald`, `NotoSerif`, `MiSans`, `Jupiteroid` |
+| Сеть / DRM | `SteamAPI_Init` (1), `Steamv164/Win64/steam_api64.dll` | Без стороннего Denuvo/anti-cheat |
+| Локализация | `LocalizeSystem`, `icudt64l`, 98 `.locres` + 8 `.locmeta` | Включая `ru`, `en`, `ja`, `zh-Hans`, `ko`, `de`, `fr`, `es`, `it`, `pl`, `pt-BR`, `tr` |
+| Архивы | `.pak` v12 (`bEncryptedIndex=0`), `.utoc`/`.ucas` v8 (`container_flags=0x00`) | **Индексы не зашифрованы** |
 
-## Альтернативные гипотезы (до проверки PE/архивов)
-1. **Unreal Engine 5.x (Win64 Shipping)** — `.exe` ~100–150 МБ, папка `Engine/`, `Content/Paks/*.pak` (+ опционально `.utoc`/`.ucas` IoStore).
-2. **Unreal Engine 4.27 (Win64)** — возможно ошибочное указание UE5 в прессе; проверяется по строкам версии движка и PE/manifest.
-3. **Другой движок (Unity/Godot)** — маловероятно по публичным данным, но окончательно исключается только локальной проверкой.
+## Плагины игры (`PUKEY_GODDESS_SHOT_TRICK/Plugins/`)
+`ActorLocker`, `Cameras/GameplayCameras`, `ChobiScript`, `CustomThumbnail`, `GameplayMessageRouter`, `LocalizeSystem`, `LowEntryExtStdLib`, `PaperZD`, `SteamInputBridge`, `UINavigation`.
 
-## Как проверить локально после BLK-001
-1. Проверить наличие `Engine/Binaries/Win64`, `Content/Paks/*.pak`, `*.utoc`/`*.ucas`, `UnityPlayer.dll`, `*.pck`.
-2. Снять сигнатуры и строки версии через `tools/asset_pipeline/inspect_and_pack.py` и `strings` / `rea-agents` + Ghidra.
-3. Оценить, является ли игра преимущественно фиксированной камерной/2.5D-сценой с UI и логикой поверх небольшого бара, или тяжёлой открытой 3D-сценой с динамическими шейдерами.
-
-## Влияние на архитектуру
-Даже если подтвердится UE5, перенос оригинального рантайма UE5 на Switch в виде homebrew-NRO невозможен без официального исходного кода и SDK Nintendo. Поэтому для прототипа принята стратегия **C (Clean-room reimplementation)** с модульным рендерером и manifest-загрузчиком разрешённых ресурсов (см. `reports/architecture_decision.md`).
+## Ключевое влияние на архитектуру порта
+Прямой запуск UE5.8 Win64 (`151 МБ` EXE + `D3D12` + `Nanite`/`Lumen`) на Switch homebrew невозможен. Однако обнаружение **85 пререндеренных `.mp4` роликов** для всех ключевых анимаций `Femme`, `Player` и катсцен доказывает, что **стратегия C (Clean-room C runtime)** полностью перспективна для достижения высокой визуальной точности в следующих версиях (через опциональный `ffmpeg`/`libavcodec` видео-слой на `deko3d`/SDL2 поверх пользовательских локальных файлов).
