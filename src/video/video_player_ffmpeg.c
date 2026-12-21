@@ -56,6 +56,11 @@ struct DgsVideoPlayer {
 
     uint8_t *audio_buf;
     int audio_buf_cap;
+    /* Stereo S16 ring buffer fed by decoder, drained by single SDL audio callback */
+    int16_t *ring_pcm;
+    uint32_t ring_cap_frames;
+    volatile uint32_t ring_read;
+    volatile uint32_t ring_write;
 };
 
 static int dgs_avio_read(void *opaque, uint8_t *buf, int buf_size) {
@@ -132,7 +137,9 @@ DgsVideoPlayer *dgs_video_create(SDL_Renderer *sdl_renderer, SDL_AudioDeviceID a
     vp->aframe = av_frame_alloc();
     vp->audio_buf_cap = 48000 * 4;
     vp->audio_buf = (uint8_t *)malloc((size_t)vp->audio_buf_cap);
-    if (!vp->pkt || !vp->vframe || !vp->aframe || !vp->audio_buf) {
+    vp->ring_cap_frames = 48000 * 2; /* 2s ring buffer for smooth opening AAC playback */
+    vp->ring_pcm = (int16_t *)calloc((size_t)vp->ring_cap_frames * 2u, sizeof(int16_t));
+    if (!vp->pkt || !vp->vframe || !vp->aframe || !vp->audio_buf || !vp->ring_pcm) {
         dgs_video_destroy(vp);
         return NULL;
     }
@@ -142,13 +149,13 @@ DgsVideoPlayer *dgs_video_create(SDL_Renderer *sdl_renderer, SDL_AudioDeviceID a
 void dgs_video_destroy(DgsVideoPlayer *vp) {
     if (!vp) return;
     close_media(vp);
-    if (vp->audio_dev != 0) SDL_ClearQueuedAudio(vp->audio_dev);
     if (vp->texture) SDL_DestroyTexture(vp->texture);
     if (vp->pkt) av_packet_free(&vp->pkt);
     if (vp->vframe) av_frame_free(&vp->vframe);
     if (vp->aframe) av_frame_free(&vp->aframe);
     free(vp->rgba_buf);
     free(vp->audio_buf);
+    free(vp->ring_pcm);
     free(vp);
 }
 
@@ -156,17 +163,29 @@ void dgs_video_set_volume(DgsVideoPlayer *vp, int volume_0_100, bool muted) {
     if (!vp) return;
     vp->volume = volume_0_100 < 0 ? 0 : (volume_0_100 > 100 ? 100 : volume_0_100);
     vp->muted = muted;
-    if (muted && vp->audio_dev != 0) {
-        SDL_ClearQueuedAudio(vp->audio_dev);
+    if (muted) {
+        vp->ring_read = vp->ring_write;
     }
 }
 
 void dgs_video_set_paused(DgsVideoPlayer *vp, bool paused) {
     if (!vp) return;
     vp->paused = paused;
-    if (vp->audio_dev != 0) {
-        SDL_PauseAudioDevice(vp->audio_dev, paused ? 1 : 0);
+}
+
+int dgs_video_pull_audio_s16(DgsVideoPlayer *vp, int16_t *out, int max_frames) {
+    if (!vp || !vp->ring_pcm || !out || max_frames <= 0 || vp->muted || vp->paused) return 0;
+    uint32_t r = vp->ring_read;
+    uint32_t w = vp->ring_write;
+    uint32_t avail = (w >= r) ? (w - r) : (vp->ring_cap_frames - r + w);
+    int take = (int)((avail < (uint32_t)max_frames) ? avail : (uint32_t)max_frames);
+    for (int i = 0; i < take; ++i) {
+        uint32_t idx = (r + (uint32_t)i) % vp->ring_cap_frames;
+        out[i * 2 + 0] = vp->ring_pcm[idx * 2 + 0];
+        out[i * 2 + 1] = vp->ring_pcm[idx * 2 + 1];
     }
+    vp->ring_read = (r + (uint32_t)take) % vp->ring_cap_frames;
+    return take;
 }
 
 static bool ensure_texture(DgsVideoPlayer *vp, int w, int h, int pix_fmt) {
@@ -254,9 +273,7 @@ bool dgs_video_open(DgsVideoPlayer *vp, const char *path, bool loop) {
     if (!vp || !path || !path[0]) return false;
 
     close_media(vp);
-    if (vp->audio_dev != 0) {
-        SDL_ClearQueuedAudio(vp->audio_dev);
-    }
+    vp->ring_read = vp->ring_write;
     vp->playing = false;
     vp->finished = false;
     vp->loop = loop;
@@ -381,14 +398,14 @@ bool dgs_video_open(DgsVideoPlayer *vp, const char *path, bool loop) {
 void dgs_video_stop(DgsVideoPlayer *vp) {
     if (!vp) return;
     close_media(vp);
-    if (vp->audio_dev != 0) SDL_ClearQueuedAudio(vp->audio_dev);
+    vp->ring_read = vp->ring_write;
     vp->playing = false;
     vp->finished = false;
     vp->current_path[0] = '\0';
 }
 
 static void queue_audio_frame(DgsVideoPlayer *vp, AVFrame *af) {
-    if (!vp->swr_ctx || vp->audio_dev == 0 || vp->muted || vp->volume <= 0) return;
+    if (!vp->swr_ctx || !vp->ring_pcm || vp->muted || vp->volume <= 0) return;
 
     int out_samples = av_rescale_rnd(
         swr_get_delay(vp->swr_ctx, vp->adec_ctx->sample_rate) + af->nb_samples,
@@ -407,18 +424,19 @@ static void queue_audio_frame(DgsVideoPlayer *vp, AVFrame *af) {
                                 (const uint8_t **)af->data, af->nb_samples);
     if (converted <= 0) return;
 
-    if (vp->volume < 100) {
-        int16_t *pcm = (int16_t *)vp->audio_buf;
-        int total_s16 = converted * 2;
-        for (int i = 0; i < total_s16; ++i) {
-            pcm[i] = (int16_t)((pcm[i] * vp->volume) / 100);
-        }
+    int16_t *pcm = (int16_t *)vp->audio_buf;
+    uint32_t w = vp->ring_write;
+    uint32_t r = vp->ring_read;
+    for (int i = 0; i < converted; ++i) {
+        uint32_t next_w = (w + 1u) % vp->ring_cap_frames;
+        if (next_w == r) break; /* drop excess if full */
+        int32_t l = (pcm[i * 2 + 0] * vp->volume) / 100;
+        int32_t rv = (pcm[i * 2 + 1] * vp->volume) / 100;
+        vp->ring_pcm[w * 2 + 0] = (int16_t)l;
+        vp->ring_pcm[w * 2 + 1] = (int16_t)rv;
+        w = next_w;
     }
-
-    /* Prevent runaway audio buffer growth */
-    if (SDL_GetQueuedAudioSize(vp->audio_dev) < (Uint32)(48000 * 4)) {
-        SDL_QueueAudio(vp->audio_dev, vp->audio_buf, (Uint32)(converted * 4));
-    }
+    vp->ring_write = w;
 }
 
 static bool decode_next_video_frame(DgsVideoPlayer *vp) {

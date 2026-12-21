@@ -19,6 +19,12 @@
 #define DGS_DATA_DIR "."
 #endif
 
+typedef struct {
+    DgsAudioEngine *synth;
+    DgsVideoPlayer *video;
+    volatile bool use_video_audio;
+} DgsAudioMixCtx;
+
 static char g_data_dir[256] = DGS_DATA_DIR;
 static char g_debug_banner[384] = "";
 
@@ -72,7 +78,7 @@ static void resolve_data_dir(const char *argv0) {
 static void trigger_popup(DgsFxState *fx, const char *text, DgsColor color, float shake_amp, DgsColor flash) {
     snprintf(fx->popup_text, sizeof(fx->popup_text), "%s", text);
     fx->popup_color = color;
-    fx->popup_time = 1.20f;
+    fx->popup_time = 1.25f;
     if (shake_amp > 0.0f) {
         fx->shake_time = 0.28f;
         fx->shake_amp = shake_amp;
@@ -102,7 +108,7 @@ static bool play_clip(DgsVideoPlayer *vp, DgsRng *rng, DgsClipEvent ev, float fe
         log_diag(msg);
     } else {
         g_debug_banner[0] = '\0';
-        if (fx) fx->dip_alpha = 0.55f; /* smooth cinematic dip instead of harsh cut */
+        if (fx) fx->dip_alpha = 0.50f;
     }
     return ok;
 }
@@ -113,26 +119,23 @@ static DgsClipEvent pick_standby(float femme_ratio) {
     return CLIP_FEMME_STANDBY_A;
 }
 
-static void sdl_synth_callback(void *userdata, Uint8 *stream, int len) {
-    DgsAudioEngine *ae = (DgsAudioEngine *)userdata;
+/* Single unified audio callback for Switch audout:
+ * NEVER closes/reopens the SDL audio device mid-game! */
+static void sdl_unified_audio_callback(void *userdata, Uint8 *stream, int len) {
+    DgsAudioMixCtx *ctx = (DgsAudioMixCtx *)userdata;
     int frames = len / (int)(sizeof(int16_t) * 2);
-    dgs_audio_mix_stereo_s16(ae, (int16_t *)stream, frames);
-}
+    int16_t *out = (int16_t *)stream;
+    memset(out, 0, (size_t)len);
 
-static SDL_AudioDeviceID open_audio_device(bool synth_mode, DgsAudioEngine *ae) {
-    SDL_AudioSpec want, have;
-    SDL_zero(want);
-    want.freq = DGS_AUDIO_SAMPLE_RATE;
-    want.format = AUDIO_S16SYS;
-    want.channels = 2;
-    want.samples = 1024;
-    if (synth_mode && ae) {
-        want.callback = sdl_synth_callback;
-        want.userdata = ae;
+    if (ctx->use_video_audio && ctx->video) {
+        int got = dgs_video_pull_audio_s16(ctx->video, out, frames);
+        if (got < frames && ctx->synth) {
+            /* Gentle silence if opening ring buffer momentarily underruns */
+            memset(out + got * 2, 0, (size_t)(frames - got) * 4u);
+        }
+    } else if (ctx->synth) {
+        dgs_audio_mix_stereo_s16(ctx->synth, out, frames);
     }
-    SDL_AudioDeviceID dev = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
-    if (dev != 0) SDL_PauseAudioDevice(dev, 0);
-    return dev;
 }
 
 static uint32_t read_platform_buttons(bool *connected) {
@@ -208,17 +211,6 @@ int main(int argc, char **argv) {
     char title_probe[320];
     snprintf(title_probe, sizeof(title_probe), "%s/movies/T_PRERENDER_TITLE.mp4", g_data_dir);
     bool has_movies = file_exists(title_probe);
-    {
-        char boot_msg[384];
-        snprintf(boot_msg, sizeof(boot_msg), "BOOT v%s dir=%s movies=%d ttf=%d",
-                 DGS_APP_VERSION, g_data_dir, has_movies ? 1 : 0, ttf_ok ? 1 : 0);
-        log_diag(boot_msg);
-        if (!has_movies) {
-            snprintf(g_debug_banner, sizeof(g_debug_banner), "NO MOVIES: put movies/ in %s/", g_data_dir);
-        } else {
-            g_debug_banner[0] = '\0';
-        }
-    }
 
     DgsApp app;
     char save_path[320];
@@ -232,35 +224,55 @@ int main(int argc, char **argv) {
     DgsFxState fx;
     memset(&fx, 0, sizeof(fx));
 
-    /* During opening movie (T_PRERENDER_OP_EN.mp4, real -8.4 dB AAC music),
-     * use queued audio. For Title/Gameplay/BarHub/Endings (whose MP4s are silent -91 dB),
-     * switch cleanly to the continuous tavern chord + SFX synthesizer! */
-    bool synth_active = false;
-    SDL_AudioDeviceID audio_dev = 0;
-    DgsVideoPlayer *vp = NULL;
+    /* Open ONE single SDL audio device for the entire lifetime of the app! */
+    DgsAudioMixCtx mix_ctx;
+    memset(&mix_ctx, 0, sizeof(mix_ctx));
+    mix_ctx.synth = &app.audio;
+    mix_ctx.use_video_audio = false;
+
+    SDL_AudioSpec want, have;
+    SDL_zero(want);
+    want.freq = DGS_AUDIO_SAMPLE_RATE;
+    want.format = AUDIO_S16SYS;
+    want.channels = 2;
+    want.samples = 1024;
+    want.callback = sdl_unified_audio_callback;
+    want.userdata = &mix_ctx;
+    SDL_AudioDeviceID audio_dev = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
+    if (audio_dev != 0) {
+        SDL_PauseAudioDevice(audio_dev, 0);
+    }
+
+    DgsVideoPlayer *vp = has_movies ? dgs_video_create(dgs_renderer_get_sdl(renderer), audio_dev) : NULL;
+    mix_ctx.video = vp;
+
     bool playing_opening = false;
     bool one_shot_active = false;
     float one_shot_elapsed = 0.0f;
     bool queued_standby_on_finish = true;
 
-    if (has_movies) {
-        audio_dev = open_audio_device(false, NULL);
-        vp = dgs_video_create(dgs_renderer_get_sdl(renderer), audio_dev);
-        if (vp) {
-            dgs_video_set_volume(vp, app.game.save.settings.bgm_volume, app.game.save.settings.muted);
-            if (play_clip(vp, &app.game.rng, CLIP_OPENING_EN, 0.0f, false, &fx)) {
-                playing_opening = true;
-                dgs_app_transition(&app, APP_STATE_MAIN_MENU);
-            }
+    {
+        char boot_msg[384];
+        snprintf(boot_msg, sizeof(boot_msg), "BOOT v%s dir=%s movies=%d ttf=%d adev=%u",
+                 DGS_APP_VERSION, g_data_dir, has_movies ? 1 : 0, ttf_ok ? 1 : 0, (unsigned)audio_dev);
+        log_diag(boot_msg);
+        if (!has_movies) {
+            snprintf(g_debug_banner, sizeof(g_debug_banner), "NO MOVIES: put movies/ in %s/", g_data_dir);
+        } else if (audio_dev == 0) {
+            snprintf(g_debug_banner, sizeof(g_debug_banner), "AUDIO ERR: %s", SDL_GetError());
+        } else {
+            g_debug_banner[0] = '\0';
         }
     }
-    if (!playing_opening) {
-        /* Switch directly to tavern synth audio (since non-opening MP4s are silent) */
-        if (vp) dgs_video_set_volume(vp, 0, true);
-        if (audio_dev != 0) SDL_CloseAudioDevice(audio_dev);
-        audio_dev = open_audio_device(true, &app.audio);
-        synth_active = true;
-        if (vp) {
+
+    if (vp) {
+        dgs_video_set_volume(vp, app.game.save.settings.bgm_volume, app.game.save.settings.muted);
+        if (play_clip(vp, &app.game.rng, CLIP_OPENING_EN, 0.0f, false, &fx)) {
+            playing_opening = true;
+            mix_ctx.use_video_audio = true;
+            dgs_app_transition(&app, APP_STATE_MAIN_MENU);
+        } else {
+            mix_ctx.use_video_audio = false;
             (void)play_clip(vp, &app.game.rng, CLIP_TITLE_LOOP, 0.0f, true, &fx);
         }
     }
@@ -317,9 +329,8 @@ int main(int argc, char **argv) {
         prev_ticks = now;
         if (dt > 0.1f) dt = 0.1f;
 
-        /* Decay visual effects smoothly */
-        if (fx.dip_alpha > 0.0f)   { fx.dip_alpha -= dt * 3.2f;   if (fx.dip_alpha < 0.0f) fx.dip_alpha = 0.0f; }
-        if (fx.flash_alpha > 0.0f) { fx.flash_alpha -= dt * 2.8f; if (fx.flash_alpha < 0.0f) fx.flash_alpha = 0.0f; }
+        if (fx.dip_alpha > 0.0f)   { fx.dip_alpha -= dt * 3.0f;   if (fx.dip_alpha < 0.0f) fx.dip_alpha = 0.0f; }
+        if (fx.flash_alpha > 0.0f) { fx.flash_alpha -= dt * 2.6f; if (fx.flash_alpha < 0.0f) fx.flash_alpha = 0.0f; }
         if (fx.shake_time > 0.0f)  { fx.shake_time -= dt;         if (fx.shake_time < 0.0f) fx.shake_time = 0.0f; }
         if (fx.popup_time > 0.0f)  { fx.popup_time -= dt;         if (fx.popup_time < 0.0f) fx.popup_time = 0.0f; }
 
@@ -329,16 +340,16 @@ int main(int argc, char **argv) {
                 dgs_input_pressed(&input, ACT_PAUSE) ||
                 dgs_video_has_finished(vp)) {
                 playing_opening = false;
-                /* Seamless switch from opening AAC track to tavern music + SFX synth */
-                dgs_video_stop(vp);
-                dgs_video_set_volume(vp, 0, true);
-                if (audio_dev != 0) SDL_CloseAudioDevice(audio_dev);
-                audio_dev = open_audio_device(true, &app.audio);
-                synth_active = true;
+                /* Switch the SAME already-open SDL audio device seamlessly to tavern synth! */
+                if (audio_dev != 0) SDL_LockAudioDevice(audio_dev);
+                mix_ctx.use_video_audio = false;
                 dgs_audio_set_settings(&app.audio, app.game.save.settings.bgm_volume,
                                        app.game.save.settings.sfx_volume, app.game.save.settings.muted);
+                dgs_audio_set_paused(&app.audio, false);
+                if (audio_dev != 0) SDL_UnlockAudioDevice(audio_dev);
                 (void)play_clip(vp, &app.game.rng, CLIP_TITLE_LOOP, 0.0f, true, &fx);
             } else {
+                dgs_video_set_volume(vp, app.game.save.settings.bgm_volume, app.game.save.settings.muted);
                 dgs_video_update(vp, dt);
             }
             const char *verr = dgs_video_last_error(vp);
@@ -354,19 +365,28 @@ int main(int argc, char **argv) {
             continue;
         }
 
-        /* Never cut off a playing player/Femme one-shot video mid-animation with Femme's turn timer! */
+        /* Let EVERY player & Femme animation play in FULL (max clip is 5.97s -> safety cap 10.0s!)
+         * Also allow A/B tap after 0.45s to skip a long animation if desired. */
         if (one_shot_active) {
             one_shot_elapsed += dt;
-            if (vp && !dgs_video_has_finished(vp) && one_shot_elapsed < 4.5f) {
+            bool skip_req = (one_shot_elapsed > 0.45f) &&
+                            (dgs_input_pressed(&input, ACT_CONFIRM) || dgs_input_pressed(&input, ACT_CANCEL));
+            if (vp && !dgs_video_has_finished(vp) && !skip_req && one_shot_elapsed < 10.0f) {
                 app.femme_turn_timer = 0.0f;
+            } else if (skip_req && vp && app.state == APP_STATE_GAMEPLAY) {
+                float fr = app.game.femme_limit > 0
+                    ? (float)app.game.femme_intox / (float)app.game.femme_limit : 0.0f;
+                one_shot_active = false;
+                one_shot_elapsed = 0.0f;
+                (void)play_clip(vp, &app.game.rng, pick_standby(fr), fr, true, &fx);
             }
         } else {
             one_shot_elapsed = 0.0f;
         }
 
-        if (synth_active && audio_dev != 0) SDL_LockAudioDevice(audio_dev);
+        if (audio_dev != 0) SDL_LockAudioDevice(audio_dev);
         dgs_app_update(&app, &input, dt);
-        if (synth_active && audio_dev != 0) SDL_UnlockAudioDevice(audio_dev);
+        if (audio_dev != 0) SDL_UnlockAudioDevice(audio_dev);
 
         if (vp) {
             dgs_video_set_paused(vp, app.state == APP_STATE_PAUSE);
@@ -374,7 +394,6 @@ int main(int argc, char **argv) {
                 ? (float)app.game.femme_intox / (float)app.game.femme_limit
                 : 0.0f;
 
-            /* Handle state transitions cleanly */
             if (app.state != last_state) {
                 one_shot_active = false;
                 one_shot_elapsed = 0.0f;
@@ -413,7 +432,7 @@ int main(int argc, char **argv) {
                     else if (e == ENDING_RIVEDER_LE_STELLE || e == ENDING_GODDESS_REGAINED || e == ENDING_PARADISE_LOST)
                         ev_clip = CLIP_ENDING_DOOR;
                     one_shot_active = play_clip(vp, &app.game.rng, ev_clip, f_ratio, false, &fx);
-                    queued_standby_on_finish = false; /* transition to corridor loop after ending movie */
+                    queued_standby_on_finish = false;
                     trigger_popup(&fx, dgs_ending_kind(e, app.game.save.settings.language),
                                   dgs_rgba(255, 218, 120, 255), 7.0f, dgs_rgba(255, 200, 100, 100));
                 }
@@ -472,14 +491,12 @@ int main(int argc, char **argv) {
                     (void)play_clip(vp, &app.game.rng, pick_standby(f_ratio), f_ratio, true, &fx);
                 }
             } else if (app.state == APP_STATE_RESULT) {
-                /* NEVER leave Femme frozen after victory/loss/puke! Loop her idle mood clip! */
                 if (one_shot_active && dgs_video_has_finished(vp)) {
                     one_shot_active = false;
                     one_shot_elapsed = 0.0f;
                     (void)play_clip(vp, &app.game.rng, pick_standby(f_ratio), f_ratio, true, &fx);
                 }
             } else if (app.state == APP_STATE_ENDING) {
-                /* NEVER freeze on the ending clip — loop atmospheric corridor! */
                 if (one_shot_active && dgs_video_has_finished(vp)) {
                     one_shot_active = false;
                     one_shot_elapsed = 0.0f;
@@ -521,7 +538,6 @@ int main(int argc, char **argv) {
 
         dgs_renderer_begin(renderer, dgs_rgba(8, 3, 8, 255));
 
-        /* Apply subtle screen shake on impact events via SDL viewport offset */
         SDL_Rect shake_vp = {0, 0, DGS_LOGICAL_W, DGS_LOGICAL_H};
         if (fx.shake_time > 0.0f) {
             float sx = sinf(app.state_time * 75.0f) * fx.shake_amp * (fx.shake_time / 0.28f);
@@ -546,15 +562,21 @@ int main(int argc, char **argv) {
         }
         {
             char stat_line[384];
-            snprintf(stat_line, sizeof(stat_line), "v%s | mov=%d | ttf=%d | fr=%u | snd=%s",
-                     DGS_APP_VERSION, has_movies ? 1 : 0, ttf_ok ? 1 : 0,
-                     vp ? dgs_video_frames_decoded(vp) : 0u, synth_active ? "SYNTH" : "MP4");
+            snprintf(stat_line, sizeof(stat_line), "v%s | adev=%u | fr=%u | %s",
+                     DGS_APP_VERSION, (unsigned)audio_dev,
+                     vp ? dgs_video_frames_decoded(vp) : 0u,
+                     mix_ctx.use_video_audio ? "OP-AAC" : "SYNTH");
             dgs_renderer_text(renderer, 16, 690, 1, dgs_rgba(220, 210, 195, 200), stat_line);
         }
         dgs_renderer_end(renderer);
     }
 
     dgs_app_save_now(&app);
+    if (audio_dev != 0) {
+        SDL_LockAudioDevice(audio_dev);
+        mix_ctx.video = NULL;
+        SDL_UnlockAudioDevice(audio_dev);
+    }
     if (vp) dgs_video_destroy(vp);
     if (audio_dev != 0) SDL_CloseAudioDevice(audio_dev);
     dgs_renderer_destroy(renderer);

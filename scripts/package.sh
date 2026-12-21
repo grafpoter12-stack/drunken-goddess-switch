@@ -44,7 +44,7 @@ sha = hashlib.sha256(nro.read_bytes()).hexdigest()
 
 manifest = {
     "project": "drunken-goddess-switch",
-    "version": "0.5.0-polish",
+    "version": "0.5.1-audio",
     "target": "Nintendo Switch (Atmosphere homebrew)",
     "artifact": "drunken-goddess-switch.nro",
     "size_bytes": nro.stat().st_size,

@@ -14,6 +14,8 @@ bool dgs_video_open(DgsVideoPlayer *vp, const char *path, bool loop);
 void dgs_video_stop(DgsVideoPlayer *vp);
 void dgs_video_set_volume(DgsVideoPlayer *vp, int volume_0_100, bool muted);
 void dgs_video_set_paused(DgsVideoPlayer *vp, bool paused);
+/* Pulls interleaved stereo S16 48kHz samples decoded from current MP4 (returns frames copied). */
+int dgs_video_pull_audio_s16(DgsVideoPlayer *vp, int16_t *out, int max_frames);
 
 /* Advances decoding & audio queueing based on elapsed time. Returns true if a new frame was uploaded. */
 bool dgs_video_update(DgsVideoPlayer *vp, float dt_sec);

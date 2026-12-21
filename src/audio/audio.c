@@ -121,8 +121,8 @@ static float synth_sfx(DgsAudioEngine *ae, float dt) {
 void dgs_audio_mix_stereo_s16(DgsAudioEngine *ae, int16_t *out, int frames) {
     if (!ae || !out || frames <= 0) return;
     const float dt = 1.0f / (float)DGS_AUDIO_SAMPLE_RATE;
-    const float bgm_gain = ae->muted ? 0.0f : ((float)ae->bgm_volume / 100.0f) * 0.28f;
-    const float sfx_gain = ae->muted ? 0.0f : ((float)ae->sfx_volume / 100.0f) * 0.72f;
+    const float bgm_gain = ae->muted ? 0.0f : ((float)ae->bgm_volume / 100.0f) * 0.52f;
+    const float sfx_gain = ae->muted ? 0.0f : ((float)ae->sfx_volume / 100.0f) * 0.80f;
 
     /* Warm gothic tavern chord progression: Dm -> Bb -> Gm -> A7 (4s per chord) */
     static const double chord_root[4] = { 73.42, 58.27, 98.00, 55.00 };
