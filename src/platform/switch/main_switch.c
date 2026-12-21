@@ -7,6 +7,7 @@
 #include "../../video/video_player.h"
 
 #include <SDL2/SDL.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -68,7 +69,21 @@ static void resolve_data_dir(const char *argv0) {
     }
 }
 
-static bool play_clip(DgsVideoPlayer *vp, DgsRng *rng, DgsClipEvent ev, float femme_ratio, bool loop) {
+static void trigger_popup(DgsFxState *fx, const char *text, DgsColor color, float shake_amp, DgsColor flash) {
+    snprintf(fx->popup_text, sizeof(fx->popup_text), "%s", text);
+    fx->popup_color = color;
+    fx->popup_time = 1.20f;
+    if (shake_amp > 0.0f) {
+        fx->shake_time = 0.28f;
+        fx->shake_amp = shake_amp;
+    }
+    if (flash.a > 0) {
+        fx->flash_color = flash;
+        fx->flash_alpha = 0.65f;
+    }
+}
+
+static bool play_clip(DgsVideoPlayer *vp, DgsRng *rng, DgsClipEvent ev, float femme_ratio, bool loop, DgsFxState *fx) {
     if (!vp) return false;
     const char *fn = dgs_clip_filename(ev, femme_ratio, rng);
     if (!fn) return false;
@@ -87,6 +102,7 @@ static bool play_clip(DgsVideoPlayer *vp, DgsRng *rng, DgsClipEvent ev, float fe
         log_diag(msg);
     } else {
         g_debug_banner[0] = '\0';
+        if (fx) fx->dip_alpha = 0.55f; /* smooth cinematic dip instead of harsh cut */
     }
     return ok;
 }
@@ -101,6 +117,22 @@ static void sdl_synth_callback(void *userdata, Uint8 *stream, int len) {
     DgsAudioEngine *ae = (DgsAudioEngine *)userdata;
     int frames = len / (int)(sizeof(int16_t) * 2);
     dgs_audio_mix_stereo_s16(ae, (int16_t *)stream, frames);
+}
+
+static SDL_AudioDeviceID open_audio_device(bool synth_mode, DgsAudioEngine *ae) {
+    SDL_AudioSpec want, have;
+    SDL_zero(want);
+    want.freq = DGS_AUDIO_SAMPLE_RATE;
+    want.format = AUDIO_S16SYS;
+    want.channels = 2;
+    want.samples = 1024;
+    if (synth_mode && ae) {
+        want.callback = sdl_synth_callback;
+        want.userdata = ae;
+    }
+    SDL_AudioDeviceID dev = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
+    if (dev != 0) SDL_PauseAudioDevice(dev, 0);
+    return dev;
 }
 
 static uint32_t read_platform_buttons(bool *connected) {
@@ -169,22 +201,20 @@ int main(int argc, char **argv) {
         return 2;
     }
 
-    /* Load crisp OFL serif TTF font with Cyrillic + Latin if present on SD */
     char font_path[320];
     snprintf(font_path, sizeof(font_path), "%s/fonts/LiberationSerif-Bold.ttf", g_data_dir);
     bool ttf_ok = dgs_renderer_load_ttf(renderer, font_path);
 
-    /* Detect whether the local video pack exists on SD */
     char title_probe[320];
     snprintf(title_probe, sizeof(title_probe), "%s/movies/T_PRERENDER_TITLE.mp4", g_data_dir);
     bool has_movies = file_exists(title_probe);
     {
         char boot_msg[384];
-        snprintf(boot_msg, sizeof(boot_msg), "BOOT dir=%s movies=%d ttf=%d", g_data_dir, has_movies ? 1 : 0, ttf_ok ? 1 : 0);
+        snprintf(boot_msg, sizeof(boot_msg), "BOOT v%s dir=%s movies=%d ttf=%d",
+                 DGS_APP_VERSION, g_data_dir, has_movies ? 1 : 0, ttf_ok ? 1 : 0);
         log_diag(boot_msg);
         if (!has_movies) {
-            snprintf(g_debug_banner, sizeof(g_debug_banner),
-                     "NO MOVIES: put movies/ in %s/", g_data_dir);
+            snprintf(g_debug_banner, sizeof(g_debug_banner), "NO MOVIES: put movies/ in %s/", g_data_dir);
         } else {
             g_debug_banner[0] = '\0';
         }
@@ -199,33 +229,39 @@ int main(int argc, char **argv) {
     uint32_t seed = (uint32_t)SDL_GetPerformanceCounter() ^ 0x51F3A9C7u;
     dgs_app_init(&app, save_path, manifest_path, seed);
 
-    /* Open audio device: queued mode for real embedded MP4 AAC audio, OR synth callback fallback */
-    SDL_AudioSpec want, have;
-    SDL_zero(want);
-    want.freq = DGS_AUDIO_SAMPLE_RATE;
-    want.format = AUDIO_S16SYS;
-    want.channels = 2;
-    want.samples = 1024;
-    if (!has_movies) {
-        want.callback = sdl_synth_callback;
-        want.userdata = &app.audio;
-    }
-    SDL_AudioDeviceID audio_dev = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
-    if (audio_dev != 0) {
-        SDL_PauseAudioDevice(audio_dev, 0);
-    }
+    DgsFxState fx;
+    memset(&fx, 0, sizeof(fx));
 
-    DgsVideoPlayer *vp = has_movies ? dgs_video_create(dgs_renderer_get_sdl(renderer), audio_dev) : NULL;
+    /* During opening movie (T_PRERENDER_OP_EN.mp4, real -8.4 dB AAC music),
+     * use queued audio. For Title/Gameplay/BarHub/Endings (whose MP4s are silent -91 dB),
+     * switch cleanly to the continuous tavern chord + SFX synthesizer! */
+    bool synth_active = false;
+    SDL_AudioDeviceID audio_dev = 0;
+    DgsVideoPlayer *vp = NULL;
     bool playing_opening = false;
     bool one_shot_active = false;
+    float one_shot_elapsed = 0.0f;
+    bool queued_standby_on_finish = true;
 
-    if (vp) {
-        dgs_video_set_volume(vp, app.game.save.settings.bgm_volume, app.game.save.settings.muted);
-        if (play_clip(vp, &app.game.rng, CLIP_OPENING_EN, 0.0f, false)) {
-            playing_opening = true;
-            dgs_app_transition(&app, APP_STATE_MAIN_MENU);
-        } else {
-            (void)play_clip(vp, &app.game.rng, CLIP_TITLE_LOOP, 0.0f, true);
+    if (has_movies) {
+        audio_dev = open_audio_device(false, NULL);
+        vp = dgs_video_create(dgs_renderer_get_sdl(renderer), audio_dev);
+        if (vp) {
+            dgs_video_set_volume(vp, app.game.save.settings.bgm_volume, app.game.save.settings.muted);
+            if (play_clip(vp, &app.game.rng, CLIP_OPENING_EN, 0.0f, false, &fx)) {
+                playing_opening = true;
+                dgs_app_transition(&app, APP_STATE_MAIN_MENU);
+            }
+        }
+    }
+    if (!playing_opening) {
+        /* Switch directly to tavern synth audio (since non-opening MP4s are silent) */
+        if (vp) dgs_video_set_volume(vp, 0, true);
+        if (audio_dev != 0) SDL_CloseAudioDevice(audio_dev);
+        audio_dev = open_audio_device(true, &app.audio);
+        synth_active = true;
+        if (vp) {
+            (void)play_clip(vp, &app.game.rng, CLIP_TITLE_LOOP, 0.0f, true, &fx);
         }
     }
 
@@ -279,6 +315,13 @@ int main(int argc, char **argv) {
         Uint64 now = SDL_GetPerformanceCounter();
         float dt = (float)((double)(now - prev_ticks) / (freq > 0.0 ? freq : 1.0));
         prev_ticks = now;
+        if (dt > 0.1f) dt = 0.1f;
+
+        /* Decay visual effects smoothly */
+        if (fx.dip_alpha > 0.0f)   { fx.dip_alpha -= dt * 3.2f;   if (fx.dip_alpha < 0.0f) fx.dip_alpha = 0.0f; }
+        if (fx.flash_alpha > 0.0f) { fx.flash_alpha -= dt * 2.8f; if (fx.flash_alpha < 0.0f) fx.flash_alpha = 0.0f; }
+        if (fx.shake_time > 0.0f)  { fx.shake_time -= dt;         if (fx.shake_time < 0.0f) fx.shake_time = 0.0f; }
+        if (fx.popup_time > 0.0f)  { fx.popup_time -= dt;         if (fx.popup_time < 0.0f) fx.popup_time = 0.0f; }
 
         if (playing_opening && vp) {
             if (dgs_input_pressed(&input, ACT_CONFIRM) ||
@@ -286,60 +329,77 @@ int main(int argc, char **argv) {
                 dgs_input_pressed(&input, ACT_PAUSE) ||
                 dgs_video_has_finished(vp)) {
                 playing_opening = false;
-                (void)play_clip(vp, &app.game.rng, CLIP_TITLE_LOOP, 0.0f, true);
+                /* Seamless switch from opening AAC track to tavern music + SFX synth */
+                dgs_video_stop(vp);
+                dgs_video_set_volume(vp, 0, true);
+                if (audio_dev != 0) SDL_CloseAudioDevice(audio_dev);
+                audio_dev = open_audio_device(true, &app.audio);
+                synth_active = true;
+                dgs_audio_set_settings(&app.audio, app.game.save.settings.bgm_volume,
+                                       app.game.save.settings.sfx_volume, app.game.save.settings.muted);
+                (void)play_clip(vp, &app.game.rng, CLIP_TITLE_LOOP, 0.0f, true, &fx);
+            } else {
+                dgs_video_update(vp, dt);
             }
-            dgs_video_update(vp, dt);
             const char *verr = dgs_video_last_error(vp);
             if (verr && verr[0]) snprintf(g_debug_banner, sizeof(g_debug_banner), "%s", verr);
             dgs_renderer_begin(renderer, dgs_rgba(6, 2, 6, 255));
             dgs_video_render(vp, dgs_renderer_get_sdl(renderer));
-            dgs_ui_render(renderer, &app, dgs_video_has_frame(vp), true);
+            dgs_ui_render(renderer, &app, &fx, dgs_video_has_frame(vp), true);
             if (g_debug_banner[0]) {
                 dgs_renderer_rect_fill(renderer, 16, 16, 1248, 34, dgs_rgba(120, 18, 28, 225));
                 dgs_renderer_text(renderer, 28, 22, 1, dgs_rgba(255, 240, 200, 255), g_debug_banner);
-            }
-            {
-                char stat_line[384];
-                snprintf(stat_line, sizeof(stat_line), "v%s | mov=%d | ttf=%d | fr=%u | %s",
-                         DGS_APP_VERSION, has_movies ? 1 : 0, ttf_ok ? 1 : 0,
-                         dgs_video_frames_decoded(vp), g_data_dir);
-                dgs_renderer_text(renderer, 16, 690, 1, dgs_rgba(220, 210, 195, 200), stat_line);
             }
             dgs_renderer_end(renderer);
             continue;
         }
 
-        if (!has_movies && audio_dev != 0) SDL_LockAudioDevice(audio_dev);
+        /* Never cut off a playing player/Femme one-shot video mid-animation with Femme's turn timer! */
+        if (one_shot_active) {
+            one_shot_elapsed += dt;
+            if (vp && !dgs_video_has_finished(vp) && one_shot_elapsed < 4.5f) {
+                app.femme_turn_timer = 0.0f;
+            }
+        } else {
+            one_shot_elapsed = 0.0f;
+        }
+
+        if (synth_active && audio_dev != 0) SDL_LockAudioDevice(audio_dev);
         dgs_app_update(&app, &input, dt);
-        if (!has_movies && audio_dev != 0) SDL_UnlockAudioDevice(audio_dev);
+        if (synth_active && audio_dev != 0) SDL_UnlockAudioDevice(audio_dev);
 
         if (vp) {
-            dgs_video_set_volume(vp, app.game.save.settings.bgm_volume, app.game.save.settings.muted);
             dgs_video_set_paused(vp, app.state == APP_STATE_PAUSE);
-
             float f_ratio = app.game.femme_limit > 0
                 ? (float)app.game.femme_intox / (float)app.game.femme_limit
                 : 0.0f;
 
-            /* Trigger real game videos on state/event changes */
+            /* Handle state transitions cleanly */
             if (app.state != last_state) {
                 one_shot_active = false;
+                one_shot_elapsed = 0.0f;
+                queued_standby_on_finish = true;
                 if (app.state == APP_STATE_MAIN_MENU || app.state == APP_STATE_SETTINGS) {
-                    (void)play_clip(vp, &app.game.rng, CLIP_TITLE_LOOP, 0.0f, true);
+                    (void)play_clip(vp, &app.game.rng, CLIP_TITLE_LOOP, 0.0f, true, &fx);
                 } else if (app.state == APP_STATE_BAR_HUB) {
-                    (void)play_clip(vp, &app.game.rng, CLIP_HUB_CORRIDOR, 0.0f, true);
+                    (void)play_clip(vp, &app.game.rng, CLIP_HUB_CORRIDOR, 0.0f, true, &fx);
                 } else if (app.state == APP_STATE_GAMEPLAY) {
                     if (last_state == APP_STATE_MAIN_MENU || last_state == APP_STATE_BAR_HUB || last_state == APP_STATE_RESULT) {
-                        one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_CHEERS, f_ratio, false);
-                        if (!one_shot_active) (void)play_clip(vp, &app.game.rng, pick_standby(f_ratio), f_ratio, true);
+                        one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_CHEERS, f_ratio, false, &fx);
+                        if (!one_shot_active) (void)play_clip(vp, &app.game.rng, pick_standby(f_ratio), f_ratio, true, &fx);
                     }
                 } else if (app.state == APP_STATE_RESULT) {
                     if (app.game.last_outcome == ROUND_OUTCOME_PLAYER_OVERKILL) {
-                        one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_PUKE, f_ratio, false);
+                        one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_PUKE, f_ratio, false, &fx);
+                        trigger_popup(&fx, "OVERKILL!", dgs_rgba(255, 214, 92, 255), 10.0f, dgs_rgba(255, 190, 60, 120));
                     } else if (app.game.last_outcome == ROUND_OUTCOME_PLAYER_WIN) {
-                        one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_RESULT, f_ratio, false);
+                        one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_RESULT, f_ratio, false, &fx);
+                        trigger_popup(&fx, app.game.save.settings.language == LANG_RU ? "ПОБЕДА!" : "VICTORY!",
+                                      dgs_rgba(255, 224, 112, 255), 5.0f, dgs_rgba(255, 210, 90, 90));
                     } else {
-                        one_shot_active = play_clip(vp, &app.game.rng, CLIP_LOSS_TOILET_STAIRS, f_ratio, false);
+                        one_shot_active = play_clip(vp, &app.game.rng, CLIP_LOSS_TOILET_STAIRS, f_ratio, false, &fx);
+                        trigger_popup(&fx, app.game.save.settings.language == LANG_RU ? "-1 СВЕЧА" : "-1 CANDLE",
+                                      dgs_rgba(255, 92, 102, 255), 9.0f, dgs_rgba(200, 16, 32, 140));
                     }
                 } else if (app.state == APP_STATE_ENDING) {
                     EndingId e = app.game.triggered_ending;
@@ -352,42 +412,93 @@ int main(int argc, char **argv) {
                         ev_clip = CLIP_ENDING_CRIME;
                     else if (e == ENDING_RIVEDER_LE_STELLE || e == ENDING_GODDESS_REGAINED || e == ENDING_PARADISE_LOST)
                         ev_clip = CLIP_ENDING_DOOR;
-                    one_shot_active = play_clip(vp, &app.game.rng, ev_clip, f_ratio, false);
+                    one_shot_active = play_clip(vp, &app.game.rng, ev_clip, f_ratio, false, &fx);
+                    queued_standby_on_finish = false; /* transition to corridor loop after ending movie */
+                    trigger_popup(&fx, dgs_ending_kind(e, app.game.save.settings.language),
+                                  dgs_rgba(255, 218, 120, 255), 7.0f, dgs_rgba(255, 200, 100, 100));
                 }
                 last_state = app.state;
             } else if (app.state == APP_STATE_GAMEPLAY) {
-                /* Player trick / turn reaction videos */
+                char pbuf[64];
                 if (app.game.round_number != last_round) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_SHUFFLE, f_ratio, false);
+                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_SHUFFLE, f_ratio, false, &fx);
+                    one_shot_elapsed = 0.0f;
                 } else if (app.game.active_rule != last_rule && app.game.save.coins < last_coins) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_RULE_SHIFT, f_ratio, false);
+                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_RULE_SHIFT, f_ratio, false, &fx);
+                    one_shot_elapsed = 0.0f;
+                    trigger_popup(&fx, app.game.save.settings.language == LANG_RU ? "СМЕНА ПРАВИЛ!" : "RULE SHIFT!",
+                                  dgs_rgba(255, 212, 98, 255), 5.0f, dgs_rgba(255, 190, 60, 80));
                 } else if (app.game.active_rule != last_rule) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_RULE_CUTIN, f_ratio, false);
+                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_RULE_CUTIN, f_ratio, false, &fx);
+                    one_shot_elapsed = 0.0f;
+                    trigger_popup(&fx, dgs_rule_name(app.game.active_rule, app.game.save.settings.language),
+                                  dgs_rgba(255, 110, 130, 255), 6.0f, dgs_rgba(200, 20, 48, 90));
                 } else if (app.game.card_charges[CARD_CHECK] < last_check) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_CHECK, f_ratio, false);
+                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_CHECK, f_ratio, false, &fx);
+                    one_shot_elapsed = 0.0f;
+                    snprintf(pbuf, sizeof(pbuf), "CHECK: %d%%", app.game.glasses[app.game.selected_glass].abv);
+                    trigger_popup(&fx, pbuf, dgs_rgba(120, 220, 255, 255), 0.0f, dgs_rgba(80, 180, 255, 65));
                 } else if (app.game.card_charges[CARD_BLESSING] < last_bless) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_BLESSING, f_ratio, false);
+                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_BLESSING, f_ratio, false, &fx);
+                    one_shot_elapsed = 0.0f;
+                    trigger_popup(&fx, app.game.save.settings.language == LANG_RU ? "БЛАГОСЛОВЕНИЕ x2!" : "BLESSING x2!",
+                                  dgs_rgba(255, 220, 90, 255), 5.0f, dgs_rgba(255, 200, 40, 100));
                 } else if (app.game.card_charges[CARD_SWAP] < last_swap) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_SWAP, f_ratio, false);
+                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_SWAP, f_ratio, false, &fx);
+                    one_shot_elapsed = 0.0f;
+                    trigger_popup(&fx, app.game.save.settings.language == LANG_RU ? "ОБМЕН ХОДА!" : "TURN SWAPPED!",
+                                  dgs_rgba(220, 185, 255, 255), 3.0f, dgs_rgba(160, 80, 255, 70));
                 } else if (app.game.card_charges[CARD_COOL_OFF] < last_cool) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_COOL_OFF, f_ratio, false);
+                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_COOL_OFF, f_ratio, false, &fx);
+                    one_shot_elapsed = 0.0f;
+                    trigger_popup(&fx, "-20%", dgs_rgba(110, 232, 255, 255), 2.5f, dgs_rgba(70, 200, 255, 85));
                 } else if (app.game.femme_intox > last_f_intox) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_DRINK, f_ratio, false);
+                    int delta = app.game.femme_intox - last_f_intox;
+                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_DRINK, f_ratio, false, &fx);
+                    one_shot_elapsed = 0.0f;
+                    snprintf(pbuf, sizeof(pbuf), "FEMME +%d%%", delta);
+                    trigger_popup(&fx, pbuf, dgs_rgba(255, 130, 175, 255), delta >= 40 ? 6.0f : 2.0f,
+                                  dgs_rgba(220, 40, 120, delta >= 40 ? 95 : 40));
                 } else if (app.game.player_intox > last_p_intox) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_DRINK, f_ratio, false);
+                    int delta = app.game.player_intox - last_p_intox;
+                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_DRINK, f_ratio, false, &fx);
+                    one_shot_elapsed = 0.0f;
+                    snprintf(pbuf, sizeof(pbuf), "+%d%%", delta);
+                    trigger_popup(&fx, pbuf, dgs_rgba(255, 96, 96, 255), delta >= 40 ? 8.0f : 3.0f,
+                                  dgs_rgba(200, 18, 30, delta >= 40 ? 120 : 50));
                 } else if (one_shot_active && dgs_video_has_finished(vp)) {
                     one_shot_active = false;
-                    (void)play_clip(vp, &app.game.rng, pick_standby(f_ratio), f_ratio, true);
+                    one_shot_elapsed = 0.0f;
+                    (void)play_clip(vp, &app.game.rng, pick_standby(f_ratio), f_ratio, true, &fx);
+                }
+            } else if (app.state == APP_STATE_RESULT) {
+                /* NEVER leave Femme frozen after victory/loss/puke! Loop her idle mood clip! */
+                if (one_shot_active && dgs_video_has_finished(vp)) {
+                    one_shot_active = false;
+                    one_shot_elapsed = 0.0f;
+                    (void)play_clip(vp, &app.game.rng, pick_standby(f_ratio), f_ratio, true, &fx);
+                }
+            } else if (app.state == APP_STATE_ENDING) {
+                /* NEVER freeze on the ending clip — loop atmospheric corridor! */
+                if (one_shot_active && dgs_video_has_finished(vp)) {
+                    one_shot_active = false;
+                    one_shot_elapsed = 0.0f;
+                    (void)play_clip(vp, &app.game.rng,
+                                    queued_standby_on_finish ? pick_standby(f_ratio) : CLIP_HUB_CORRIDOR,
+                                    f_ratio, true, &fx);
                 }
             } else if (app.state == APP_STATE_BAR_HUB) {
                 int souls_now = app.game.save.silver_souls + app.game.save.golden_souls + app.game.save.cursed_souls;
                 if (souls_now > last_souls) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_BUY_SOUL, f_ratio, false);
+                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_BUY_SOUL, f_ratio, false, &fx);
+                    one_shot_elapsed = 0.0f;
                 } else if (app.game.save.painting_progress != last_paint) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_PAINTING, f_ratio, false);
+                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_PAINTING, f_ratio, false, &fx);
+                    one_shot_elapsed = 0.0f;
                 } else if (one_shot_active && dgs_video_has_finished(vp)) {
                     one_shot_active = false;
-                    (void)play_clip(vp, &app.game.rng, CLIP_HUB_CORRIDOR, 0.0f, true);
+                    one_shot_elapsed = 0.0f;
+                    (void)play_clip(vp, &app.game.rng, CLIP_HUB_CORRIDOR, 0.0f, true, &fx);
                 }
             }
 
@@ -409,19 +520,35 @@ int main(int argc, char **argv) {
         }
 
         dgs_renderer_begin(renderer, dgs_rgba(8, 3, 8, 255));
+
+        /* Apply subtle screen shake on impact events via SDL viewport offset */
+        SDL_Rect shake_vp = {0, 0, DGS_LOGICAL_W, DGS_LOGICAL_H};
+        if (fx.shake_time > 0.0f) {
+            float sx = sinf(app.state_time * 75.0f) * fx.shake_amp * (fx.shake_time / 0.28f);
+            float sy = cosf(app.state_time * 63.0f) * fx.shake_amp * (fx.shake_time / 0.28f);
+            shake_vp.x = (int)sx;
+            shake_vp.y = (int)sy;
+            SDL_RenderSetViewport(dgs_renderer_get_sdl(renderer), &shake_vp);
+        }
+
         if (vp && dgs_video_has_frame(vp)) {
             dgs_video_render(vp, dgs_renderer_get_sdl(renderer));
         }
-        dgs_ui_render(renderer, &app, vp && dgs_video_has_frame(vp), false);
+        dgs_ui_render(renderer, &app, &fx, vp && dgs_video_has_frame(vp), false);
+
+        if (fx.shake_time > 0.0f) {
+            SDL_RenderSetViewport(dgs_renderer_get_sdl(renderer), NULL);
+        }
+
         if (g_debug_banner[0]) {
             dgs_renderer_rect_fill(renderer, 16, 16, 1248, 34, dgs_rgba(120, 18, 28, 225));
             dgs_renderer_text(renderer, 28, 22, 1, dgs_rgba(255, 240, 200, 255), g_debug_banner);
         }
         {
             char stat_line[384];
-            snprintf(stat_line, sizeof(stat_line), "v%s | mov=%d | ttf=%d | fr=%u | %s",
+            snprintf(stat_line, sizeof(stat_line), "v%s | mov=%d | ttf=%d | fr=%u | snd=%s",
                      DGS_APP_VERSION, has_movies ? 1 : 0, ttf_ok ? 1 : 0,
-                     vp ? dgs_video_frames_decoded(vp) : 0u, g_data_dir);
+                     vp ? dgs_video_frames_decoded(vp) : 0u, synth_active ? "SYNTH" : "MP4");
             dgs_renderer_text(renderer, 16, 690, 1, dgs_rgba(220, 210, 195, 200), stat_line);
         }
         dgs_renderer_end(renderer);

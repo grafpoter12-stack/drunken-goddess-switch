@@ -358,14 +358,31 @@ static void render_ending(DgsRenderer *r, const DgsApp *app) {
         lang == LANG_RU ? "Нажмите A / B для возврата в меню" : "Press A / B to return to menu");
 }
 
-void dgs_ui_render(DgsRenderer *r, const DgsApp *app, bool video_active, bool show_opening) {
+void dgs_ui_render(DgsRenderer *r, const DgsApp *app, const DgsFxState *fx, bool video_active, bool show_opening) {
     if (!video_active) {
         draw_fallback_bg(r, app->state_time);
     }
 
     if (show_opening) {
         render_opening(r, app);
+        if (fx && fx->dip_alpha > 0.01f) {
+            dgs_renderer_rect_fill(r, 0, 0, 1280, 720, dgs_rgba(8, 3, 8, (uint8_t)(fx->dip_alpha * 255.0f)));
+        }
         return;
+    }
+
+    /* Pulsing crimson intoxication vignette during gameplay */
+    if (app->state == APP_STATE_GAMEPLAY && app->game.player_limit > 0) {
+        float ratio = (float)app->game.player_intox / (float)app->game.player_limit;
+        if (ratio > 0.40f) {
+            float pulse = 0.65f + 0.35f * sinf(app->state_time * (2.5f + ratio * 6.0f));
+            uint8_t edge_a = (uint8_t)((ratio - 0.40f) * 165.0f * pulse);
+            if (edge_a > 120) edge_a = 120;
+            dgs_renderer_rect_fill(r, 0, 0, 1280, 38, dgs_rgba(145, 10, 26, edge_a));
+            dgs_renderer_rect_fill(r, 0, 682, 1280, 38, dgs_rgba(145, 10, 26, edge_a));
+            dgs_renderer_rect_fill(r, 0, 0, 42, 720, dgs_rgba(145, 10, 26, edge_a));
+            dgs_renderer_rect_fill(r, 1238, 0, 42, 720, dgs_rgba(145, 10, 26, edge_a));
+        }
     }
 
     switch (app->state) {
@@ -405,6 +422,25 @@ void dgs_ui_render(DgsRenderer *r, const DgsApp *app, bool video_active, bool sh
             break;
         case APP_STATE_EXIT:
             break;
+    }
+
+    /* Floating action popup (e.g. +40%, OVERKILL!, CHECK: 12%) */
+    if (fx && fx->popup_time > 0.0f && fx->popup_text[0]) {
+        int rise = (int)((1.2f - fx->popup_time) * 48.0f);
+        if (rise < 0) rise = 0;
+        uint8_t pa = fx->popup_time < 0.35f ? (uint8_t)((fx->popup_time / 0.35f) * 255.0f) : 255;
+        DgsColor pc = dgs_rgba(fx->popup_color.r, fx->popup_color.g, fx->popup_color.b, pa);
+        dgs_renderer_text_center(r, 640, 250 - rise, 3, pc, fx->popup_text);
+    }
+
+    /* Smooth clip transition dip & impact flash */
+    if (fx && fx->flash_alpha > 0.01f) {
+        dgs_renderer_rect_fill(r, 0, 0, 1280, 720,
+            dgs_rgba(fx->flash_color.r, fx->flash_color.g, fx->flash_color.b, (uint8_t)(fx->flash_alpha * 185.0f)));
+    }
+    if (fx && fx->dip_alpha > 0.01f) {
+        dgs_renderer_rect_fill(r, 0, 0, 1280, 720,
+            dgs_rgba(8, 3, 8, (uint8_t)(fx->dip_alpha * 220.0f)));
     }
 
     char fps[32];
