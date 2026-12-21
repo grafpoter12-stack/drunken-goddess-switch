@@ -215,8 +215,10 @@ static void handle_gameplay(DgsApp *app, const DgsInput *in, float dt_sec) {
             dgs_game_select_glass_step(&app->game, 1);
             dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
         }
-        if (in->touch_just_pressed && in->touch_y >= 260 && in->touch_y <= 520 && app->game.glass_count > 0) {
-            int idx = (in->touch_x - 240) / 140;
+        if (in->touch_just_pressed && in->touch_y >= 420 && in->touch_y <= 540 && app->game.glass_count > 0) {
+            int total_w = app->game.glass_count * 116;
+            int start_x = 640 - total_w / 2;
+            int idx = (in->touch_x - start_x) / 116;
             if (idx >= 0 && idx < app->game.glass_count && !app->game.glasses[idx].consumed) {
                 app->game.selected_glass = idx;
                 dgs_game_drink_selected(&app->game);

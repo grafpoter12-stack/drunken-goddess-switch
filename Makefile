@@ -1,12 +1,12 @@
 # drunken-goddess-switch Makefile
 # Targets:
-#   make switch   -> builds build/drunken-goddess-switch.nro (requires devkitA64 + libnx + SDL2)
+#   make switch   -> builds build/drunken-goddess-switch.nro (devkitA64 + libnx + SDL2 + SDL2_ttf + FFmpeg 7.1)
 #   make test     -> builds & runs host unit/integration/stress tests
 
 TARGET      := drunken-goddess-switch
 APP_TITLE   := Drunken Goddess Switch
 APP_AUTHOR  := Clean-Room Homebrew Team
-APP_VERSION := 0.2.0-rc1
+APP_VERSION := 0.3.0-full
 
 BUILD_DIR   := build
 CORE_SRCS   := \
@@ -20,11 +20,13 @@ CORE_SRCS   := \
 	src/save/save.c \
 	src/audio/audio.c \
 	src/gameplay/game_state.c \
-	src/app/app.c
+	src/app/app.c \
+	src/video/clip_director.c
 
 SWITCH_SRCS := $(CORE_SRCS) \
 	src/renderer/font_8x8.c \
 	src/renderer/renderer_sdl2.c \
+	src/video/video_player_ffmpeg.c \
 	src/ui/ui_screens.c \
 	src/platform/switch/main_switch.c
 
@@ -53,6 +55,8 @@ switch:
 		$(SWITCH_SRCS) \
 		-specs=$(LIBNX)/switch.specs -g \
 		-L$(PORTLIBS)/lib -L$(LIBNX)/lib \
+		-lavformat -lavcodec -ldav1d -lswresample -lswscale -lavutil \
+		-lSDL2_ttf -lfreetype -lharfbuzz -lpng16 -lbz2 -lz \
 		-lSDL2 -lEGL -lglapi -ldrm_nouveau -lnx -lstdc++ -lm -lpthread \
 		-Wl,--gc-sections \
 		-o $(BUILD_DIR)/$(TARGET).elf

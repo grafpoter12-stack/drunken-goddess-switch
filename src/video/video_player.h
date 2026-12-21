@@ -1,0 +1,29 @@
+#ifndef DGS_VIDEO_PLAYER_H
+#define DGS_VIDEO_PLAYER_H
+
+#include <SDL2/SDL.h>
+#include <stdbool.h>
+
+typedef struct DgsVideoPlayer DgsVideoPlayer;
+
+DgsVideoPlayer *dgs_video_create(SDL_Renderer *sdl_renderer, SDL_AudioDeviceID audio_dev);
+void dgs_video_destroy(DgsVideoPlayer *vp);
+
+/* Opens and starts playing an MP4 file. Replaces any currently playing clip. */
+bool dgs_video_open(DgsVideoPlayer *vp, const char *path, bool loop);
+void dgs_video_stop(DgsVideoPlayer *vp);
+void dgs_video_set_volume(DgsVideoPlayer *vp, int volume_0_100, bool muted);
+void dgs_video_set_paused(DgsVideoPlayer *vp, bool paused);
+
+/* Advances decoding & audio queueing based on elapsed time. Returns true if a new frame was uploaded. */
+bool dgs_video_update(DgsVideoPlayer *vp, float dt_sec);
+
+/* Draws current/last decoded frame to fill logical 1280x720 keeping aspect ratio. */
+void dgs_video_render(DgsVideoPlayer *vp, SDL_Renderer *sdl_renderer);
+
+bool dgs_video_is_playing(const DgsVideoPlayer *vp);
+bool dgs_video_has_finished(const DgsVideoPlayer *vp);
+bool dgs_video_has_frame(const DgsVideoPlayer *vp);
+const char *dgs_video_current_path(const DgsVideoPlayer *vp);
+
+#endif

@@ -1,11 +1,11 @@
 # RESUME — drunken-goddess-switch
 
 - **Дата обновления:** 2026-12-21
-- **Текущий этап:** Release Candidate `v0.2.0-rc1` готов к завтрашним тестам на реальной Nintendo Switch (`BLK-001` RESOLVED!)
-- **Рабочая директория:** `/home/magister_fyoda/drunken-goddess-switch`
-- **Собранный артефакт:** `release/drunken-goddess-switch.nro` (`6 836 280` байт, SHA-256: `754f8a859ced3297d2e3bf70d0e58f00b3937d4755e516ff6cb897bf3279f86c`)
-- **Проверенные тесты:** Python 3/3 PASS, C unit/integration/stress 261/261 PASS, Switch `.nro` `NRO0`/`ASET`/`SHA256SUMS` PASS, Switch hardware/emulator `NOT TESTED`.
-- **Чек-лист для теста:** `docs/SWITCH_TEST_CHECKLIST.md`
+- **Текущий этап:** **`v0.3.0-full`** — полноценный локальный видео/аудио-порт готов к копированию на Switch!
+- **Готовая папка для SD-карты (110 МБ):** `/home/magister_fyoda/drunken-goddess-switch/private_assets/sd_ready/switch/drunken-goddess-switch/`
+- **Копировать на Switch:** в `sdmc:/switch/drunken-goddess-switch/` через **DBI → `External SD Card`** (НЕ `MicroSD Install`!).
+- **`.nro` SHA-256:** `7ee7fd0836e3fd10dee8f3e9117565f49556b110772fed2531b4f48bc1ccdd67` (`21 823 544` байт)
+- **Проверенные тесты:** Python 3/3 PASS, C 261/261 PASS, Switch `.nro` `NRO0`/`ASET`/`SHA256SUMS` PASS, 4 выходных кадра MP4 проверены визуально (зелёный хромакей полностью удалён). Switch hardware: **NOT TESTED**.
 
 ## Что нужно от заказчика для снятия критического блокера
 1. **BLK-001:** Поместить легально полученную локальную копию *Drunken Goddess Reflux / Pukey Goddess Shot Trick* (v1.0.2) в:

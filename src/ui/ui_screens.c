@@ -2,30 +2,18 @@
 #include <math.h>
 #include <stdio.h>
 
-static void draw_bar_background(DgsRenderer *r, float t, float intox_ratio) {
-    /* Deep crimson-violet Pandemonium bar atmosphere */
-    dgs_renderer_rect_fill(r, 0, 0, 1280, 420, dgs_rgba(24, 12, 22, 255));
-    dgs_renderer_rect_fill(r, 0, 420, 1280, 300, dgs_rgba(44, 22, 18, 255));
-    dgs_renderer_rect_fill(r, 0, 412, 1280, 12, dgs_rgba(92, 48, 30, 255));
+static void draw_gothic_panel(DgsRenderer *r, int x, int y, int w, int h, bool accent) {
+    dgs_renderer_rect_fill(r, x, y, w, h, dgs_rgba(12, 6, 12, 195));
+    dgs_renderer_rect_outline(r, x, y, w, h, 2,
+        accent ? dgs_rgba(228, 178, 96, 255) : dgs_rgba(148, 86, 86, 210));
+}
 
-    /* Wall panels & warm ambient glow */
-    for (int i = 0; i < 6; ++i) {
-        int px = 60 + i * 200;
-        dgs_renderer_rect_fill(r, px, 80, 140, 300, dgs_rgba(32, 16, 28, 255));
-        dgs_renderer_rect_outline(r, px, 80, 140, 300, 2, dgs_rgba(78, 42, 40, 255));
-    }
-
-    /* Flickering ambient halos */
-    int flick = (int)(sinf(t * 7.5f) * 6.0f + cosf(t * 13.0f) * 3.0f);
-    dgs_renderer_circle_fill(r, 180, 160, 72 + flick, dgs_rgba(180, 72, 34, 24));
-    dgs_renderer_circle_fill(r, 1100, 160, 72 - flick, dgs_rgba(180, 72, 34, 24));
-
-    /* Subtle crimson haze as intoxication rises */
-    if (intox_ratio > 0.25f) {
-        uint8_t alpha = (uint8_t)((intox_ratio - 0.25f) * 90.0f);
-        if (alpha > 80) alpha = 80;
-        dgs_renderer_rect_fill(r, 0, 0, 1280, 720, dgs_rgba(140, 14, 30, alpha));
-    }
+static void draw_fallback_bg(DgsRenderer *r, float t) {
+    dgs_renderer_rect_fill(r, 0, 0, 1280, 440, dgs_rgba(22, 10, 20, 255));
+    dgs_renderer_rect_fill(r, 0, 440, 1280, 280, dgs_rgba(36, 16, 16, 255));
+    int flick = (int)(sinf(t * 7.5f) * 6.0f);
+    dgs_renderer_circle_fill(r, 180, 160, 76 + flick, dgs_rgba(180, 62, 34, 28));
+    dgs_renderer_circle_fill(r, 1100, 160, 76 - flick, dgs_rgba(180, 62, 34, 28));
 }
 
 static void draw_gauge(DgsRenderer *r, int x, int y, int w, int h, int val, int limit, DgsColor fill, const char *label) {
@@ -34,87 +22,68 @@ static void draw_gauge(DgsRenderer *r, int x, int y, int w, int h, int val, int 
     if (ratio < 0.0f) ratio = 0.0f;
     if (ratio > 1.0f) ratio = 1.0f;
 
-    dgs_renderer_rect_fill(r, x, y, w, h, dgs_rgba(18, 10, 16, 230));
+    dgs_renderer_rect_fill(r, x, y, w, h, dgs_rgba(10, 5, 10, 210));
     dgs_renderer_rect_fill(r, x + 3, y + 3, (int)((w - 6) * ratio), h - 6, fill);
-    dgs_renderer_rect_outline(r, x, y, w, h, 2, dgs_rgba(210, 175, 130, 255));
+    dgs_renderer_rect_outline(r, x, y, w, h, 2, dgs_rgba(218, 174, 110, 235));
     snprintf(buf, sizeof(buf), "%s: %d / %d", label, val, limit);
-    dgs_renderer_text(r, x + 10, y + (h - 16) / 2, 2, dgs_rgba(248, 240, 224, 255), buf);
+    dgs_renderer_text(r, x + 12, y + 5, 1, dgs_rgba(250, 242, 228, 255), buf);
 }
 
 static void draw_candle(DgsRenderer *r, int x, int y, bool lit, float t) {
-    dgs_renderer_rect_fill(r, x, y, 16, 36, lit ? dgs_rgba(235, 220, 190, 255) : dgs_rgba(70, 62, 58, 255));
+    dgs_renderer_rect_fill(r, x, y, 14, 30, lit ? dgs_rgba(235, 220, 190, 255) : dgs_rgba(68, 58, 56, 200));
     if (lit) {
-        int sway = (int)(sinf(t * 10.0f + (float)x) * 2.0f);
-        dgs_renderer_circle_fill(r, x + 8 + sway, y - 10, 10, dgs_rgba(255, 170, 48, 110));
-        dgs_renderer_circle_fill(r, x + 8 + sway, y - 8, 5, dgs_rgba(255, 232, 120, 255));
+        int sway = (int)(sinf(t * 9.5f + (float)x) * 2.0f);
+        dgs_renderer_circle_fill(r, x + 7 + sway, y - 9, 10, dgs_rgba(255, 162, 42, 110));
+        dgs_renderer_circle_fill(r, x + 7 + sway, y - 7, 4, dgs_rgba(255, 238, 140, 255));
     }
-}
-
-static void draw_femme_silhouette(DgsRenderer *r, int cx, int cy, float femme_ratio, float t) {
-    float sway = sinf(t * (1.8f + femme_ratio * 4.0f)) * (4.0f + femme_ratio * 14.0f);
-    int x = cx + (int)sway;
-    /* Aura */
-    dgs_renderer_circle_fill(r, x, cy - 30, 92, dgs_rgba(160, 28, 72, 48));
-    /* Horns */
-    dgs_renderer_line(r, x - 34, cy - 92, x - 58, cy - 134, dgs_rgba(220, 180, 195, 255));
-    dgs_renderer_line(r, x + 34, cy - 92, x + 58, cy - 134, dgs_rgba(220, 180, 195, 255));
-    /* Head & shoulders */
-    dgs_renderer_circle_fill(r, x, cy - 60, 40, dgs_rgba(48, 18, 34, 255));
-    dgs_renderer_rect_fill(r, x - 62, cy - 18, 124, 118, dgs_rgba(38, 14, 28, 255));
-    /* Glowing eyes */
-    DgsColor eye = femme_ratio >= 0.7f ? dgs_rgba(255, 96, 120, 255) : dgs_rgba(255, 210, 90, 255);
-    dgs_renderer_circle_fill(r, x - 14, cy - 62, 5, eye);
-    dgs_renderer_circle_fill(r, x + 14, cy - 62, 5, eye);
 }
 
 static void draw_shot_glass(DgsRenderer *r, int x, int y, const ShotGlass *gl, int idx, bool selected, Language lang, float t) {
     if (gl->consumed) {
-        dgs_renderer_rect_outline(r, x + 16, y + 70, 72, 58, 2, dgs_rgba(90, 70, 70, 140));
-        dgs_renderer_text_center(r, x + 52, y + 92, 2, dgs_rgba(120, 95, 95, 180), lang == LANG_RU ? "ПУСТО" : "EMPTY");
+        dgs_renderer_rect_outline(r, x + 18, y + 54, 62, 46, 1, dgs_rgba(120, 90, 90, 120));
+        dgs_renderer_text_center(r, x + 49, y + 66, 1, dgs_rgba(145, 120, 120, 170),
+            lang == LANG_RU ? "пусто" : "empty");
         return;
     }
 
-    int bob = selected ? (int)(sinf(t * 6.0f) * 6.0f) : 0;
+    int bob = selected ? (int)(sinf(t * 6.5f) * 5.0f) : 0;
     int gy = y + bob;
 
     if (selected) {
-        dgs_renderer_rect_fill(r, x + 6, gy - 8, 92, 148, dgs_rgba(255, 204, 88, 38));
-        dgs_renderer_rect_outline(r, x + 6, gy - 8, 92, 148, 3, dgs_rgba(255, 212, 102, 255));
+        dgs_renderer_rect_fill(r, x + 6, gy - 6, 86, 112, dgs_rgba(248, 194, 88, 52));
+        dgs_renderer_rect_outline(r, x + 6, gy - 6, 86, 112, 2, dgs_rgba(255, 218, 116, 255));
     }
 
-    /* Glass body */
-    dgs_renderer_rect_fill(r, x + 16, gy + 18, 72, 106, dgs_rgba(180, 210, 235, 58));
-    /* Liquid color (only distinct once revealed!) */
-    DgsColor liq = dgs_rgba(170, 70, 95, 195);
+    /* Sleek translucent glass over real bar foreground */
+    dgs_renderer_rect_fill(r, x + 16, gy + 14, 66, 82, dgs_rgba(20, 16, 24, 150));
+    DgsColor liq = dgs_rgba(175, 58, 86, 205);
     if (gl->revealed) {
-        if (gl->abv == 0) liq = dgs_rgba(90, 185, 240, 220);
-        else if (gl->abv <= 25) liq = dgs_rgba(235, 190, 80, 220);
-        else if (gl->abv <= 40) liq = dgs_rgba(235, 118, 52, 230);
-        else liq = dgs_rgba(220, 32, 72, 240);
+        if (gl->abv == 0) liq = dgs_rgba(78, 180, 238, 225);
+        else if (gl->abv <= 25) liq = dgs_rgba(232, 184, 72, 225);
+        else if (gl->abv <= 40) liq = dgs_rgba(232, 108, 48, 235);
+        else liq = dgs_rgba(220, 26, 68, 245);
     }
-    dgs_renderer_rect_fill(r, x + 20, gy + 50, 64, 70, liq);
-    dgs_renderer_rect_outline(r, x + 16, gy + 18, 72, 106, 2, dgs_rgba(225, 235, 245, 220));
+    dgs_renderer_rect_fill(r, x + 20, gy + 38, 58, 54, liq);
+    dgs_renderer_rect_outline(r, x + 16, gy + 14, 66, 82, 2, dgs_rgba(238, 228, 215, 230));
 
     char num[16];
     snprintf(num, sizeof(num), "#%d", idx + 1);
-    dgs_renderer_text_center(r, x + 52, gy + 2, 2, dgs_rgba(245, 230, 200, 255), num);
+    dgs_renderer_text_center(r, x + 49, gy - 2, 1, dgs_rgba(248, 232, 200, 255), num);
 
     if (gl->revealed) {
         char abv[16];
         snprintf(abv, sizeof(abv), "%d%%", gl->abv);
-        dgs_renderer_text_center(r, x + 52, gy + 78, 2, dgs_rgba(255, 255, 255, 255), abv);
+        dgs_renderer_text_center(r, x + 49, gy + 54, 2, dgs_rgba(255, 255, 255, 255), abv);
     } else {
-        dgs_renderer_text_center(r, x + 52, gy + 72, 3, dgs_rgba(255, 235, 220, 220), "?");
+        dgs_renderer_text_center(r, x + 49, gy + 48, 2, dgs_rgba(255, 238, 224, 230), "?");
     }
 }
 
-static void render_boot_or_loading(DgsRenderer *r, const DgsApp *app) {
-    dgs_renderer_text_center(r, 640, 220, 4, dgs_rgba(245, 188, 92, 255), "DRUNKEN GODDESS");
-    dgs_renderer_text_center(r, 640, 275, 2, dgs_rgba(220, 140, 150, 255), "SWITCH HOMEBREW PROTOTYPE v" DGS_APP_VERSION);
-    dgs_renderer_text_center(r, 640, 355, 2, dgs_rgba(225, 220, 210, 255),
-        app->state == APP_STATE_BOOT ? "Booting clean-room runtime..." : app->resources.status_msg);
-    dgs_renderer_text_center(r, 640, 420, 2, dgs_rgba(160, 145, 140, 255),
-        "Ref target: UE5.8 (Bacchus / 85 MP4). Procedural runtime.");
+static void render_opening(DgsRenderer *r, const DgsApp *app) {
+    Language lang = app->game.save.settings.language;
+    dgs_renderer_vignette_bottom(r, 620, 100, 180);
+    dgs_renderer_text_center(r, 640, 676, 1, dgs_rgba(235, 215, 190, 220),
+        lang == LANG_RU ? "[A / B / +] Пропустить заставку" : "[A / B / +] Skip Opening");
 }
 
 static void render_main_menu(DgsRenderer *r, const DgsApp *app) {
@@ -122,7 +91,7 @@ static void render_main_menu(DgsRenderer *r, const DgsApp *app) {
     const char *items_ru[6] = {
         "Новая игра",
         "Продолжить",
-        "Бар Pandemonium",
+        "Таверна Pandemonium",
         "99 Поединков в Аду",
         "Настройки",
         "Выход"
@@ -136,33 +105,36 @@ static void render_main_menu(DgsRenderer *r, const DgsApp *app) {
         "Exit"
     };
 
-    draw_femme_silhouette(r, 980, 310, 0.25f, app->state_time);
-    dgs_renderer_text(r, 110, 100, 4, dgs_rgba(248, 192, 92, 255),
-        lang == LANG_RU ? "ПЬЯНАЯ БОГИНЯ" : "DRUNKEN GODDESS");
-    dgs_renderer_text(r, 114, 150, 2, dgs_rgba(218, 128, 145, 255),
-        "Reflux / Clean-Room Switch Port v" DGS_APP_VERSION);
+    dgs_renderer_vignette_bottom(r, 420, 300, 210);
+    dgs_renderer_text(r, 76, 56, 4, dgs_rgba(252, 200, 108, 255),
+        lang == LANG_RU ? "Пьяная Богиня" : "Drunken Goddess");
+    dgs_renderer_text(r, 80, 114, 2, dgs_rgba(238, 138, 152, 240),
+        "Reflux  |  Pukey Goddess Shot Trick  (Switch v" DGS_APP_VERSION ")");
 
     for (int i = 0; i < 6; ++i) {
         bool sel = (i == app->menu_cursor);
-        int y = 230 + i * 62;
+        int y = 200 + i * 62;
         if (sel) {
-            dgs_renderer_rect_fill(r, 104, y - 8, 470, 46, dgs_rgba(165, 42, 68, 220));
-            dgs_renderer_rect_outline(r, 104, y - 8, 470, 46, 2, dgs_rgba(255, 212, 112, 255));
+            dgs_renderer_rect_fill(r, 72, y - 6, 420, 48, dgs_rgba(148, 24, 52, 225));
+            dgs_renderer_rect_outline(r, 72, y - 6, 420, 48, 2, dgs_rgba(252, 210, 114, 255));
         } else {
-            dgs_renderer_rect_fill(r, 104, y - 8, 470, 46, dgs_rgba(32, 16, 26, 175));
+            dgs_renderer_rect_fill(r, 72, y - 6, 420, 48, dgs_rgba(12, 6, 12, 175));
+            dgs_renderer_rect_outline(r, 72, y - 6, 420, 48, 1, dgs_rgba(130, 74, 78, 160));
         }
-        dgs_renderer_text(r, 128, y + 6, 2,
-            sel ? dgs_rgba(255, 248, 225, 255) : dgs_rgba(210, 196, 188, 255),
+        dgs_renderer_text(r, 98, y + 6, 2,
+            sel ? dgs_rgba(255, 248, 228, 255) : dgs_rgba(222, 208, 198, 240),
             lang == LANG_RU ? items_ru[i] : items_en[i]);
     }
 
     char info[128];
     snprintf(info, sizeof(info),
-        lang == LANG_RU ? "Ур.%d | Монеты:%d | Концовки:%d/11" : "Lv.%d | Coins:%d | Endings:%d/11",
+        lang == LANG_RU ? "Ур.%d  |  Монеты: %d  |  Концовки: %d / 11"
+                        : "Lv.%d  |  Coins: %d  |  Endings: %d / 11",
         app->game.save.player_level, app->game.save.coins, dgs_game_unlocked_ending_count(&app->game));
-    dgs_renderer_text(r, 110, 620, 2, dgs_rgba(235, 210, 165, 255), info);
-    dgs_renderer_text(r, 110, 665, 2, dgs_rgba(180, 165, 160, 255),
-        lang == LANG_RU ? "A:Выбор  X:RU/EN  Y:Звук  +:Выход" : "A:Select  X:RU/EN  Y:Mute  +:Quit");
+    dgs_renderer_text(r, 76, 616, 2, dgs_rgba(240, 212, 160, 255), info);
+    dgs_renderer_text(r, 76, 666, 1, dgs_rgba(205, 190, 185, 230),
+        lang == LANG_RU ? "A: Выбор   X: RU/EN   Y: Звук   +: Выход"
+                        : "A: Select   X: RU/EN   Y: Mute   +: Quit");
 }
 
 static void render_gameplay(DgsRenderer *r, const DgsApp *app) {
@@ -170,78 +142,79 @@ static void render_gameplay(DgsRenderer *r, const DgsApp *app) {
     Language lang = g->save.settings.language;
     char hdr[160];
 
-    /* Top HUD panel */
-    dgs_renderer_rect_fill(r, 24, 18, 1232, 72, dgs_rgba(18, 9, 16, 220));
-    dgs_renderer_rect_outline(r, 24, 18, 1232, 72, 2, dgs_rgba(155, 98, 72, 255));
+    /* Translucent bottom vignette so Femme Soule shines in the center! */
+    dgs_renderer_vignette_bottom(r, 390, 330, 232);
+
+    /* Minimal top HUD strip */
+    draw_gothic_panel(r, 20, 14, 1240, 56, false);
     if (g->mode_99_showdowns) {
         snprintf(hdr, sizeof(hdr),
-            lang == LANG_RU ? "99 ПОЕДИНКОВ: %d/99 | Раунд %d | Монеты: %d | Правило: %s"
-                            : "99 SHOWDOWNS: %d/99 | Round %d | Coins: %d | Rule: %s",
+            lang == LANG_RU ? "99 ПОЕДИНКОВ: %d/99   |   Раунд %d   |   Монеты: %d   |   %s"
+                            : "99 SHOWDOWNS: %d/99   |   Round %d   |   Coins: %d   |   %s",
             g->showdown_99_progress, g->round_number, g->save.coins, dgs_rule_name(g->active_rule, lang));
     } else {
         snprintf(hdr, sizeof(hdr),
-            lang == LANG_RU ? "Сюжет Ур.%d | Раунд %d | Игрок Ур.%d | Монеты: %d | Правило: %s"
-                            : "Story Lv.%d | Round %d | Player Lv.%d | Coins: %d | Rule: %s",
+            lang == LANG_RU ? "Сюжет %d   |   Раунд %d   |   Ур.%d   |   Монеты: %d   |   Правило: %s"
+                            : "Story %d   |   Round %d   |   Lv.%d   |   Coins: %d   |   Rule: %s",
             g->save.story_level, g->round_number, g->save.player_level, g->save.coins,
             dgs_rule_name(g->active_rule, lang));
     }
-    dgs_renderer_text(r, 42, 32, 2, dgs_rgba(248, 228, 185, 255), hdr);
+    dgs_renderer_text(r, 38, 28, 2, dgs_rgba(248, 224, 174, 255), hdr);
 
-    /* Candles (lives) */
+    /* Candles (lives) top-right */
     for (int i = 0; i < g->max_candles; ++i) {
-        draw_candle(r, 1140 + i * 32, 36, i < g->candles, app->state_time);
+        draw_candle(r, 1148 + i * 32, 28, i < g->candles, app->state_time);
     }
 
-    /* Gauges */
+    /* Compact side intoxication gauges leaving center Femme completely unobstructed! */
     float p_ratio = g->player_limit > 0 ? (float)g->player_intox / (float)g->player_limit : 0.0f;
-    float f_ratio = g->femme_limit > 0 ? (float)g->femme_intox / (float)g->femme_limit : 0.0f;
-    draw_gauge(r, 40, 110, 420, 42, g->player_intox, g->player_limit,
-        p_ratio > 0.7f ? dgs_rgba(225, 58, 52, 255) : dgs_rgba(78, 178, 110, 255),
+    draw_gauge(r, 28, 82, 320, 32, g->player_intox, g->player_limit,
+        p_ratio > 0.7f ? dgs_rgba(220, 46, 52, 235) : dgs_rgba(68, 172, 108, 235),
         lang == LANG_RU ? "Игрок" : "Player");
-    draw_gauge(r, 820, 110, 420, 42, g->femme_intox, g->femme_limit,
-        dgs_rgba(205, 58, 118, 255), "Femme");
+    draw_gauge(r, 932, 82, 320, 32, g->femme_intox, g->femme_limit,
+        dgs_rgba(218, 52, 128, 235), "Femme");
 
     if (g->blessing_active) {
-        dgs_renderer_text_center(r, 640, 120, 2, dgs_rgba(255, 212, 82, 255),
-            lang == LANG_RU ? "[БЛАГОСЛОВЕНИЕ x2]" : "[BLESSING x2]");
+        dgs_renderer_text_center(r, 640, 84, 2, dgs_rgba(255, 214, 88, 255),
+            lang == LANG_RU ? "★ БЛАГОСЛОВЕНИЕ x2 ★" : "★ BLESSING x2 ★");
     }
 
-    /* Femme portrait center-top */
-    draw_femme_silhouette(r, 640, 260, f_ratio, app->state_time);
-
-    /* Shot glasses */
-    int total_w = g->glass_count * 130;
+    /* Foreground shot-glass bar */
+    int total_w = g->glass_count * 116;
     int start_x = 640 - total_w / 2;
     for (int i = 0; i < g->glass_count; ++i) {
-        draw_shot_glass(r, start_x + i * 130, 325, &g->glasses[i], i,
+        draw_shot_glass(r, start_x + i * 116, 424, &g->glasses[i], i,
             g->player_turn && i == g->selected_glass, lang, app->state_time);
     }
 
-    /* Status line */
-    dgs_renderer_rect_fill(r, 80, 502, 1120, 44, dgs_rgba(14, 8, 14, 215));
-    dgs_renderer_text_center(r, 640, 516, 2, dgs_rgba(255, 240, 210, 255), g->status_msg);
+    /* Subtitle / status banner */
+    dgs_renderer_rect_fill(r, 110, 540, 1060, 38, dgs_rgba(10, 4, 10, 210));
+    dgs_renderer_rect_outline(r, 110, 540, 1060, 38, 1, dgs_rgba(180, 130, 84, 200));
+    dgs_renderer_text_center(r, 640, 548, 2, dgs_rgba(255, 240, 210, 255), g->status_msg);
 
-    /* Card bar */
+    /* Sleek card dock */
     const char *keys[CARD_COUNT] = {"X", "Y", "L", "R", "ZR"};
     for (int i = 0; i < CARD_COUNT; ++i) {
-        int cx = 60 + i * 236;
-        int cy = 566;
+        int cx = 54 + i * 238;
+        int cy = 592;
         bool avail = (i == CARD_RULE_SHIFT) ? (g->save.coins >= DGS_RULE_SHIFT_COST) : (g->card_charges[i] > 0);
-        dgs_renderer_rect_fill(r, cx, cy, 220, 74, avail ? dgs_rgba(52, 24, 38, 235) : dgs_rgba(24, 18, 22, 190));
-        dgs_renderer_rect_outline(r, cx, cy, 220, 74, 2,
-            avail ? dgs_rgba(220, 172, 108, 255) : dgs_rgba(90, 78, 82, 180));
-        char line1[64];
+        dgs_renderer_rect_fill(r, cx, cy, 224, 68,
+            avail ? dgs_rgba(44, 16, 30, 225) : dgs_rgba(18, 12, 16, 175));
+        dgs_renderer_rect_outline(r, cx, cy, 224, 68, avail ? 2 : 1,
+            avail ? dgs_rgba(228, 178, 102, 240) : dgs_rgba(88, 72, 76, 150));
+
+        char line1[64], line2[48];
         snprintf(line1, sizeof(line1), "[%s] %s", keys[i], dgs_card_name((CardId)i, lang));
-        dgs_renderer_text(r, cx + 10, cy + 14, 2,
-            avail ? dgs_rgba(252, 238, 205, 255) : dgs_rgba(130, 120, 120, 200), line1);
-        char line2[48];
+        dgs_renderer_text(r, cx + 12, cy + 10, 1,
+            avail ? dgs_rgba(252, 238, 205, 255) : dgs_rgba(135, 120, 120, 190), line1);
         if (i == CARD_RULE_SHIFT) snprintf(line2, sizeof(line2), "%d %s", DGS_RULE_SHIFT_COST, lang == LANG_RU ? "мон." : "coins");
         else snprintf(line2, sizeof(line2), "x%d", g->card_charges[i]);
-        dgs_renderer_text(r, cx + 10, cy + 44, 2, dgs_rgba(210, 185, 130, 255), line2);
+        dgs_renderer_text(r, cx + 12, cy + 36, 1, dgs_rgba(218, 188, 132, 255), line2);
     }
 
-    dgs_renderer_text_center(r, 640, 672, 2, dgs_rgba(200, 185, 175, 255),
-        lang == LANG_RU ? "<-/->:Бокал  A:Пить  +:Пауза  -:Звук" : "<-/->:Glass  A:Drink  +:Pause  -:Mute");
+    dgs_renderer_text_center(r, 640, 678, 1, dgs_rgba(205, 190, 182, 230),
+        lang == LANG_RU ? "←/→: Бокал   A: Выпить   Touch: Выбрать бокал   +: Пауза   −: Звук"
+                        : "←/→: Glass   A: Drink   Touch: Pick Glass   +: Pause   −: Mute");
 }
 
 static void render_bar_hub(DgsRenderer *r, const DgsApp *app) {
@@ -266,31 +239,37 @@ static void render_bar_hub(DgsRenderer *r, const DgsApp *app) {
         "Back to Menu"
     };
 
-    dgs_renderer_text(r, 90, 56, 3, dgs_rgba(248, 192, 92, 255),
-        lang == LANG_RU ? "ТАВЕРНА ПАНДЕМОНИУМ" : "PANDEMONIUM TAVERN");
+    dgs_renderer_vignette_bottom(r, 200, 520, 190);
+    dgs_renderer_text(r, 80, 48, 3, dgs_rgba(252, 200, 108, 255),
+        lang == LANG_RU ? "Таверна Пандемониум" : "Pandemonium Tavern");
 
     char stats[200];
     snprintf(stats, sizeof(stats),
         lang == LANG_RU
-            ? "Монеты:%d  Ключи:[%cS %cG]  Души:(S:%d G:%d C:%d)  Картины:%d/3  Концовки:%d/11"
-            : "Coins:%d  Keys:[%cS %cG]  Souls:(S:%d G:%d C:%d)  Paintings:%d/3  Endings:%d/11",
+            ? "Монеты: %d   Ключи: [%cS %cG]   Души: S:%d G:%d C:%d   Картины: %d/3   Концовки: %d/11"
+            : "Coins: %d   Keys: [%cS %cG]   Souls: S:%d G:%d C:%d   Paintings: %d/3   Endings: %d/11",
         g->save.coins,
         g->save.has_silver_key ? '+' : '-',
         g->save.has_golden_key ? '+' : '-',
         g->save.silver_souls, g->save.golden_souls, g->save.cursed_souls,
         g->save.painting_progress, dgs_game_unlocked_ending_count(g));
-    dgs_renderer_text(r, 90, 114, 2, dgs_rgba(235, 222, 195, 255), stats);
+    dgs_renderer_text(r, 80, 104, 2, dgs_rgba(240, 224, 196, 255), stats);
 
     for (int i = 0; i < 7; ++i) {
         bool sel = (i == app->hub_cursor);
-        int y = 180 + i * 58;
-        dgs_renderer_rect_fill(r, 90, y - 6, 680, 44, sel ? dgs_rgba(165, 42, 68, 225) : dgs_rgba(28, 14, 24, 185));
-        if (sel) dgs_renderer_rect_outline(r, 90, y - 6, 680, 44, 2, dgs_rgba(255, 212, 108, 255));
-        dgs_renderer_text(r, 112, y + 6, 2, dgs_rgba(250, 240, 222, 255), lang == LANG_RU ? ru[i] : en[i]);
+        int y = 166 + i * 60;
+        if (sel) {
+            dgs_renderer_rect_fill(r, 80, y - 6, 620, 48, dgs_rgba(148, 24, 52, 225));
+            dgs_renderer_rect_outline(r, 80, y - 6, 620, 48, 2, dgs_rgba(252, 210, 114, 255));
+        } else {
+            dgs_renderer_rect_fill(r, 80, y - 6, 620, 48, dgs_rgba(14, 7, 14, 185));
+            dgs_renderer_rect_outline(r, 80, y - 6, 620, 48, 1, dgs_rgba(130, 74, 78, 150));
+        }
+        dgs_renderer_text(r, 106, y + 6, 2, dgs_rgba(252, 242, 226, 255), lang == LANG_RU ? ru[i] : en[i]);
     }
 
-    dgs_renderer_rect_fill(r, 90, 610, 1100, 46, dgs_rgba(16, 8, 14, 220));
-    dgs_renderer_text_center(r, 640, 624, 2, dgs_rgba(255, 228, 175, 255), g->status_msg);
+    draw_gothic_panel(r, 80, 608, 1120, 48, false);
+    dgs_renderer_text_center(r, 640, 619, 2, dgs_rgba(255, 228, 175, 255), g->status_msg);
 }
 
 static void render_settings(DgsRenderer *r, const DgsApp *app) {
@@ -298,39 +277,45 @@ static void render_settings(DgsRenderer *r, const DgsApp *app) {
     Language lang = s->language;
     char lines[6][96];
     snprintf(lines[0], sizeof(lines[0]), "%s: %s", lang == LANG_RU ? "Язык" : "Language", lang == LANG_RU ? "Русский" : "English");
-    snprintf(lines[1], sizeof(lines[1]), "%s: %d%%", lang == LANG_RU ? "Музыка (BGM)" : "Music (BGM)", s->bgm_volume);
-    snprintf(lines[2], sizeof(lines[2]), "%s: %d%%", lang == LANG_RU ? "Эффекты (SFX)" : "SFX Volume", s->sfx_volume);
-    snprintf(lines[3], sizeof(lines[3]), "%s: %s", lang == LANG_RU ? "Без звука" : "Mute", s->muted ? "ON" : "OFF");
+    snprintf(lines[1], sizeof(lines[1]), "%s: %d%%", lang == LANG_RU ? "Громкость музыки" : "Music Volume", s->bgm_volume);
+    snprintf(lines[2], sizeof(lines[2]), "%s: %d%%", lang == LANG_RU ? "Громкость эффектов" : "SFX Volume", s->sfx_volume);
+    snprintf(lines[3], sizeof(lines[3]), "%s: %s", lang == LANG_RU ? "Без звука (Mute)" : "Mute Audio", s->muted ? "ON" : "OFF");
     snprintf(lines[4], sizeof(lines[4]), "%s",
         app->reset_confirm_armed
             ? (lang == LANG_RU ? "НАЖМИТЕ A ЕЩЁ РАЗ ДЛЯ СБРОСА!" : "PRESS A AGAIN TO CONFIRM RESET!")
             : (lang == LANG_RU ? "Сбросить сохранение" : "Reset Save Data"));
     snprintf(lines[5], sizeof(lines[5]), "%s", lang == LANG_RU ? "Назад" : "Back");
 
-    dgs_renderer_text(r, 120, 90, 3, dgs_rgba(248, 192, 92, 255), lang == LANG_RU ? "НАСТРОЙКИ" : "SETTINGS");
+    dgs_renderer_vignette_bottom(r, 120, 600, 175);
+    dgs_renderer_text(r, 110, 74, 3, dgs_rgba(252, 200, 108, 255), lang == LANG_RU ? "Настройки" : "Settings");
     for (int i = 0; i < 6; ++i) {
         bool sel = (i == app->settings_cursor);
-        int y = 190 + i * 64;
-        dgs_renderer_rect_fill(r, 120, y - 8, 760, 48, sel ? dgs_rgba(165, 42, 68, 225) : dgs_rgba(30, 15, 24, 185));
-        if (sel) dgs_renderer_rect_outline(r, 120, y - 8, 760, 48, 2, dgs_rgba(255, 212, 108, 255));
-        dgs_renderer_text(r, 146, y + 6, 2, dgs_rgba(250, 240, 225, 255), lines[i]);
+        int y = 176 + i * 66;
+        dgs_renderer_rect_fill(r, 110, y - 6, 700, 50,
+            sel ? dgs_rgba(148, 24, 52, 225) : dgs_rgba(16, 8, 16, 190));
+        dgs_renderer_rect_outline(r, 110, y - 6, 700, 50, sel ? 2 : 1,
+            sel ? dgs_rgba(252, 210, 114, 255) : dgs_rgba(130, 74, 78, 160));
+        dgs_renderer_text(r, 138, y + 6, 2, dgs_rgba(252, 242, 228, 255), lines[i]);
     }
-    dgs_renderer_text(r, 120, 630, 2, dgs_rgba(185, 170, 165, 255),
-        lang == LANG_RU ? "<-/->:Изменить  A:Подтвердить  B:Назад" : "<-/->:Adjust  A:Confirm  B:Back");
+    dgs_renderer_text(r, 110, 636, 1, dgs_rgba(205, 190, 185, 230),
+        lang == LANG_RU ? "←/→: Изменить   A: Подтвердить   B: Назад" : "←/→: Adjust   A: Confirm   B: Back");
 }
 
 static void render_pause(DgsRenderer *r, const DgsApp *app) {
     Language lang = app->game.save.settings.language;
     const char *ru[4] = {"Продолжить", "Настройки", "В главное меню", "Выход"};
     const char *en[4] = {"Resume", "Settings", "Main Menu", "Exit"};
-    dgs_renderer_rect_fill(r, 340, 140, 600, 420, dgs_rgba(16, 8, 16, 238));
-    dgs_renderer_rect_outline(r, 340, 140, 600, 420, 3, dgs_rgba(248, 192, 92, 255));
-    dgs_renderer_text_center(r, 640, 178, 3, dgs_rgba(248, 192, 92, 255), lang == LANG_RU ? "ПАУЗА" : "PAUSE");
+    dgs_renderer_rect_fill(r, 0, 0, 1280, 720, dgs_rgba(6, 2, 6, 130));
+    draw_gothic_panel(r, 340, 145, 600, 420, true);
+    dgs_renderer_text_center(r, 640, 182, 3, dgs_rgba(252, 200, 108, 255), lang == LANG_RU ? "ПАУЗА" : "PAUSE");
     for (int i = 0; i < 4; ++i) {
         bool sel = (i == app->pause_cursor);
-        int y = 260 + i * 64;
-        if (sel) dgs_renderer_rect_fill(r, 400, y - 8, 480, 46, dgs_rgba(165, 42, 68, 230));
-        dgs_renderer_text_center(r, 640, y + 6, 2, dgs_rgba(250, 240, 222, 255), lang == LANG_RU ? ru[i] : en[i]);
+        int y = 264 + i * 64;
+        if (sel) {
+            dgs_renderer_rect_fill(r, 396, y - 6, 488, 46, dgs_rgba(148, 24, 52, 230));
+            dgs_renderer_rect_outline(r, 396, y - 6, 488, 46, 2, dgs_rgba(252, 210, 114, 255));
+        }
+        dgs_renderer_text_center(r, 640, y + 6, 2, dgs_rgba(252, 242, 226, 255), lang == LANG_RU ? ru[i] : en[i]);
     }
 }
 
@@ -338,56 +323,56 @@ static void render_result(DgsRenderer *r, const DgsApp *app) {
     const GameSession *g = &app->game;
     Language lang = g->save.settings.language;
     bool won = (g->last_outcome == ROUND_OUTCOME_PLAYER_WIN || g->last_outcome == ROUND_OUTCOME_PLAYER_OVERKILL);
-    dgs_renderer_rect_fill(r, 240, 150, 800, 410, dgs_rgba(18, 10, 18, 235));
-    dgs_renderer_rect_outline(r, 240, 150, 800, 410, 3,
-        won ? dgs_rgba(248, 200, 92, 255) : dgs_rgba(220, 68, 80, 255));
+    dgs_renderer_vignette_bottom(r, 380, 340, 235);
+    draw_gothic_panel(r, 220, 420, 840, 240, won);
 
-    dgs_renderer_text_center(r, 640, 200, 4,
-        won ? dgs_rgba(255, 220, 105, 255) : dgs_rgba(240, 85, 98, 255),
-        won ? (lang == LANG_RU ? "ПОБЕДА!" : "VICTORY!")
-            : (lang == LANG_RU ? "ПОРАЖЕНИЕ" : "DEFEAT"));
-
-    dgs_renderer_text_center(r, 640, 290, 2, dgs_rgba(248, 238, 220, 255), g->status_msg);
+    dgs_renderer_text_center(r, 640, 444, 3,
+        won ? dgs_rgba(255, 220, 112, 255) : dgs_rgba(244, 82, 98, 255),
+        won ? (lang == LANG_RU ? "ПОБЕДА!" : "VICTORY!") : (lang == LANG_RU ? "ПОРАЖЕНИЕ" : "DEFEAT"));
+    dgs_renderer_text_center(r, 640, 504, 2, dgs_rgba(250, 240, 222, 255), g->status_msg);
     char reward[96];
     snprintf(reward, sizeof(reward),
-        lang == LANG_RU ? "Награда: +%d мон. | Свечи: %d/%d | Ур.%d"
-                        : "Reward: +%d coins | Candles: %d/%d | Lv.%d",
+        lang == LANG_RU ? "Награда: +%d мон.   |   Свечи: %d/%d   |   Ур.%d"
+                        : "Reward: +%d coins   |   Candles: %d/%d   |   Lv.%d",
         g->last_reward_coins, g->candles, g->max_candles, g->save.player_level);
-    dgs_renderer_text_center(r, 640, 355, 2, dgs_rgba(225, 205, 165, 255), reward);
-
-    dgs_renderer_text_center(r, 640, 465, 2, dgs_rgba(200, 185, 175, 255),
-        lang == LANG_RU ? "A:Следующий раунд   B:Бар   +:Меню" : "A:Next Round   B:Bar Hub   +:Menu");
+    dgs_renderer_text_center(r, 640, 550, 2, dgs_rgba(232, 208, 160, 255), reward);
+    dgs_renderer_text_center(r, 640, 614, 1, dgs_rgba(210, 195, 186, 235),
+        lang == LANG_RU ? "A: Следующий раунд     B: Таверна     +: Меню"
+                        : "A: Next Round     B: Tavern     +: Menu");
 }
 
 static void render_ending(DgsRenderer *r, const DgsApp *app) {
     const GameSession *g = &app->game;
     Language lang = g->save.settings.language;
     EndingId e = g->triggered_ending;
-    dgs_renderer_rect_fill(r, 140, 120, 1000, 480, dgs_rgba(14, 6, 14, 245));
-    dgs_renderer_rect_outline(r, 140, 120, 1000, 480, 3, dgs_rgba(248, 192, 92, 255));
-    dgs_renderer_text_center(r, 640, 170, 2, dgs_rgba(225, 120, 140, 255), dgs_ending_kind(e, lang));
-    dgs_renderer_text_center(r, 640, 225, 3, dgs_rgba(255, 214, 108, 255), dgs_ending_title(e, lang));
-    dgs_renderer_text_center(r, 640, 325, 2, dgs_rgba(245, 236, 222, 255), dgs_ending_epilogue(e, lang));
+    dgs_renderer_vignette_bottom(r, 340, 380, 240);
+    draw_gothic_panel(r, 120, 380, 1040, 286, true);
+    dgs_renderer_text_center(r, 640, 404, 1, dgs_rgba(232, 128, 146, 255), dgs_ending_kind(e, lang));
+    dgs_renderer_text_center(r, 640, 434, 3, dgs_rgba(255, 214, 108, 255), dgs_ending_title(e, lang));
+    dgs_renderer_text_center(r, 640, 498, 2, dgs_rgba(248, 238, 224, 255), dgs_ending_epilogue(e, lang));
     char cnt[64];
     snprintf(cnt, sizeof(cnt), lang == LANG_RU ? "Открыто концовок: %d / 11" : "Endings unlocked: %d / 11",
         dgs_game_unlocked_ending_count(g));
-    dgs_renderer_text_center(r, 640, 420, 2, dgs_rgba(215, 190, 145, 255), cnt);
-    dgs_renderer_text_center(r, 640, 520, 2, dgs_rgba(195, 180, 175, 255),
+    dgs_renderer_text_center(r, 640, 560, 2, dgs_rgba(222, 196, 148, 255), cnt);
+    dgs_renderer_text_center(r, 640, 622, 1, dgs_rgba(205, 190, 185, 230),
         lang == LANG_RU ? "Нажмите A / B для возврата в меню" : "Press A / B to return to menu");
 }
 
-void dgs_ui_render(DgsRenderer *r, const DgsApp *app) {
-    float intox_ratio = app->game.player_limit > 0
-        ? (float)app->game.player_intox / (float)app->game.player_limit
-        : 0.0f;
+void dgs_ui_render(DgsRenderer *r, const DgsApp *app, bool video_active, bool show_opening) {
+    if (!video_active) {
+        draw_fallback_bg(r, app->state_time);
+    }
 
-    dgs_renderer_begin(r, dgs_rgba(14, 8, 14, 255));
-    draw_bar_background(r, app->state_time, app->state == APP_STATE_GAMEPLAY ? intox_ratio : 0.0f);
+    if (show_opening) {
+        render_opening(r, app);
+        return;
+    }
 
     switch (app->state) {
         case APP_STATE_BOOT:
         case APP_STATE_LOADING:
-            render_boot_or_loading(r, app);
+            dgs_renderer_text_center(r, 640, 290, 4, dgs_rgba(252, 200, 108, 255), "Drunken Goddess");
+            dgs_renderer_text_center(r, 640, 360, 2, dgs_rgba(235, 180, 165, 255), app->resources.status_msg);
             break;
         case APP_STATE_MAIN_MENU:
             render_main_menu(r, app);
@@ -413,18 +398,16 @@ void dgs_ui_render(DgsRenderer *r, const DgsApp *app) {
             render_ending(r, app);
             break;
         case APP_STATE_ERROR:
-            dgs_renderer_text_center(r, 640, 280, 3, dgs_rgba(255, 92, 92, 255), "ERROR");
-            dgs_renderer_text_center(r, 640, 350, 2, dgs_rgba(245, 235, 225, 255), app->error_msg);
-            dgs_renderer_text_center(r, 640, 420, 2, dgs_rgba(200, 185, 175, 255), "Press A / + to exit");
+            draw_gothic_panel(r, 240, 220, 800, 260, true);
+            dgs_renderer_text_center(r, 640, 270, 3, dgs_rgba(255, 92, 92, 255), "ERROR");
+            dgs_renderer_text_center(r, 640, 338, 2, dgs_rgba(245, 235, 225, 255), app->error_msg);
+            dgs_renderer_text_center(r, 640, 412, 1, dgs_rgba(200, 185, 175, 255), "Press A / + to exit");
             break;
         case APP_STATE_EXIT:
             break;
     }
 
-    /* Compact FPS diagnostic badge in top-right corner */
     char fps[32];
     snprintf(fps, sizeof(fps), "%.0f FPS", app->diag.fps_avg);
-    dgs_renderer_text(r, 1180, 692, 1, dgs_rgba(165, 150, 145, 170), fps);
-
-    dgs_renderer_end(r);
+    dgs_renderer_text(r, 1188, 690, 1, dgs_rgba(195, 180, 172, 165), fps);
 }

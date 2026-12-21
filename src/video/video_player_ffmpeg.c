@@ -1,0 +1,386 @@
+#include "video_player.h"
+
+#include <libavcodec/avcodec.h>
+#include <libavformat/avformat.h>
+#include <libavutil/avutil.h>
+#include <libavutil/imgutils.h>
+#include <libavutil/opt.h>
+#include <libswresample/swresample.h>
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+struct DgsVideoPlayer {
+    SDL_Renderer *sdl;
+    SDL_AudioDeviceID audio_dev;
+    SDL_Texture *texture;
+    int tex_w;
+    int tex_h;
+
+    AVFormatContext *fmt_ctx;
+    AVCodecContext *vdec_ctx;
+    AVCodecContext *adec_ctx;
+    SwrContext *swr_ctx;
+    AVPacket *pkt;
+    AVFrame *vframe;
+    AVFrame *aframe;
+
+    int vstream_idx;
+    int astream_idx;
+    double v_time_base;
+    double frame_duration;
+    double clock_sec;
+    double next_frame_pts;
+
+    bool playing;
+    bool finished;
+    bool loop;
+    bool paused;
+    bool has_frame;
+    bool eof_reached;
+
+    int volume; /* 0..100 */
+    bool muted;
+    char current_path[512];
+
+    uint8_t *audio_buf;
+    int audio_buf_cap;
+};
+
+static void close_media(DgsVideoPlayer *vp) {
+    if (vp->swr_ctx) {
+        swr_free(&vp->swr_ctx);
+        vp->swr_ctx = NULL;
+    }
+    if (vp->vdec_ctx) {
+        avcodec_free_context(&vp->vdec_ctx);
+        vp->vdec_ctx = NULL;
+    }
+    if (vp->adec_ctx) {
+        avcodec_free_context(&vp->adec_ctx);
+        vp->adec_ctx = NULL;
+    }
+    if (vp->fmt_ctx) {
+        avformat_close_input(&vp->fmt_ctx);
+        vp->fmt_ctx = NULL;
+    }
+    vp->vstream_idx = -1;
+    vp->astream_idx = -1;
+    vp->eof_reached = false;
+    vp->clock_sec = 0.0;
+    vp->next_frame_pts = 0.0;
+}
+
+DgsVideoPlayer *dgs_video_create(SDL_Renderer *sdl_renderer, SDL_AudioDeviceID audio_dev) {
+    DgsVideoPlayer *vp = (DgsVideoPlayer *)calloc(1, sizeof(*vp));
+    if (!vp) return NULL;
+    vp->sdl = sdl_renderer;
+    vp->audio_dev = audio_dev;
+    vp->vstream_idx = -1;
+    vp->astream_idx = -1;
+    vp->volume = 85;
+    vp->pkt = av_packet_alloc();
+    vp->vframe = av_frame_alloc();
+    vp->aframe = av_frame_alloc();
+    vp->audio_buf_cap = 48000 * 4;
+    vp->audio_buf = (uint8_t *)malloc((size_t)vp->audio_buf_cap);
+    if (!vp->pkt || !vp->vframe || !vp->aframe || !vp->audio_buf) {
+        dgs_video_destroy(vp);
+        return NULL;
+    }
+    return vp;
+}
+
+void dgs_video_destroy(DgsVideoPlayer *vp) {
+    if (!vp) return;
+    close_media(vp);
+    if (vp->audio_dev != 0) SDL_ClearQueuedAudio(vp->audio_dev);
+    if (vp->texture) SDL_DestroyTexture(vp->texture);
+    if (vp->pkt) av_packet_free(&vp->pkt);
+    if (vp->vframe) av_frame_free(&vp->vframe);
+    if (vp->aframe) av_frame_free(&vp->aframe);
+    free(vp->audio_buf);
+    free(vp);
+}
+
+void dgs_video_set_volume(DgsVideoPlayer *vp, int volume_0_100, bool muted) {
+    if (!vp) return;
+    vp->volume = volume_0_100 < 0 ? 0 : (volume_0_100 > 100 ? 100 : volume_0_100);
+    vp->muted = muted;
+    if (muted && vp->audio_dev != 0) {
+        SDL_ClearQueuedAudio(vp->audio_dev);
+    }
+}
+
+void dgs_video_set_paused(DgsVideoPlayer *vp, bool paused) {
+    if (!vp) return;
+    vp->paused = paused;
+    if (vp->audio_dev != 0) {
+        SDL_PauseAudioDevice(vp->audio_dev, paused ? 1 : 0);
+    }
+}
+
+static bool ensure_texture(DgsVideoPlayer *vp, int w, int h) {
+    if (vp->texture && vp->tex_w == w && vp->tex_h == h) return true;
+    if (vp->texture) SDL_DestroyTexture(vp->texture);
+    vp->texture = SDL_CreateTexture(vp->sdl, SDL_PIXELFORMAT_IYUV, SDL_TEXTUREACCESS_STREAMING, w, h);
+    if (!vp->texture) return false;
+    vp->tex_w = w;
+    vp->tex_h = h;
+    return true;
+}
+
+bool dgs_video_open(DgsVideoPlayer *vp, const char *path, bool loop) {
+    if (!vp || !path || !path[0]) return false;
+
+    close_media(vp);
+    if (vp->audio_dev != 0) {
+        SDL_ClearQueuedAudio(vp->audio_dev);
+    }
+    vp->playing = false;
+    vp->finished = false;
+    vp->loop = loop;
+
+    if (avformat_open_input(&vp->fmt_ctx, path, NULL, NULL) < 0) {
+        return false;
+    }
+    if (avformat_find_stream_info(vp->fmt_ctx, NULL) < 0) {
+        close_media(vp);
+        return false;
+    }
+
+    vp->vstream_idx = av_find_best_stream(vp->fmt_ctx, AVMEDIA_TYPE_VIDEO, -1, -1, NULL, 0);
+    if (vp->vstream_idx < 0) {
+        close_media(vp);
+        return false;
+    }
+
+    AVStream *vs = vp->fmt_ctx->streams[vp->vstream_idx];
+    const AVCodec *vcodec = avcodec_find_decoder(vs->codecpar->codec_id);
+    if (!vcodec) {
+        close_media(vp);
+        return false;
+    }
+    vp->vdec_ctx = avcodec_alloc_context3(vcodec);
+    if (!vp->vdec_ctx || avcodec_parameters_to_context(vp->vdec_ctx, vs->codecpar) < 0) {
+        close_media(vp);
+        return false;
+    }
+    /* Fast multi-threaded software H.264 decode on Switch Cortex-A57 */
+    vp->vdec_ctx->thread_count = 3;
+    vp->vdec_ctx->thread_type = FF_THREAD_SLICE;
+    if (avcodec_open2(vp->vdec_ctx, vcodec, NULL) < 0) {
+        close_media(vp);
+        return false;
+    }
+
+    vp->v_time_base = av_q2d(vs->time_base);
+    double fps = av_q2d(vs->avg_frame_rate);
+    if (fps < 1.0 || fps > 120.0) fps = av_q2d(vs->r_frame_rate);
+    if (fps < 1.0 || fps > 120.0) fps = 24.0;
+    vp->frame_duration = 1.0 / fps;
+
+    /* Optional embedded AAC/audio stream */
+    vp->astream_idx = av_find_best_stream(vp->fmt_ctx, AVMEDIA_TYPE_AUDIO, -1, vp->vstream_idx, NULL, 0);
+    if (vp->astream_idx >= 0 && vp->audio_dev != 0) {
+        AVStream *as = vp->fmt_ctx->streams[vp->astream_idx];
+        const AVCodec *acodec = avcodec_find_decoder(as->codecpar->codec_id);
+        if (acodec) {
+            vp->adec_ctx = avcodec_alloc_context3(acodec);
+            if (vp->adec_ctx && avcodec_parameters_to_context(vp->adec_ctx, as->codecpar) >= 0 &&
+                avcodec_open2(vp->adec_ctx, acodec, NULL) >= 0) {
+                AVChannelLayout out_layout = AV_CHANNEL_LAYOUT_STEREO;
+                if (swr_alloc_set_opts2(&vp->swr_ctx,
+                        &out_layout, AV_SAMPLE_FMT_S16, 48000,
+                        &vp->adec_ctx->ch_layout, vp->adec_ctx->sample_fmt, vp->adec_ctx->sample_rate,
+                        0, NULL) < 0 || swr_init(vp->swr_ctx) < 0) {
+                    if (vp->swr_ctx) swr_free(&vp->swr_ctx);
+                }
+            } else if (vp->adec_ctx) {
+                avcodec_free_context(&vp->adec_ctx);
+            }
+        }
+    }
+
+    snprintf(vp->current_path, sizeof(vp->current_path), "%s", path);
+    vp->playing = true;
+    vp->finished = false;
+    vp->clock_sec = 0.0;
+    vp->next_frame_pts = 0.0;
+    return true;
+}
+
+void dgs_video_stop(DgsVideoPlayer *vp) {
+    if (!vp) return;
+    close_media(vp);
+    if (vp->audio_dev != 0) SDL_ClearQueuedAudio(vp->audio_dev);
+    vp->playing = false;
+    vp->finished = false;
+    vp->current_path[0] = '\0';
+}
+
+static void queue_audio_frame(DgsVideoPlayer *vp, AVFrame *af) {
+    if (!vp->swr_ctx || vp->audio_dev == 0 || vp->muted || vp->volume <= 0) return;
+
+    int out_samples = av_rescale_rnd(
+        swr_get_delay(vp->swr_ctx, vp->adec_ctx->sample_rate) + af->nb_samples,
+        48000, vp->adec_ctx->sample_rate, AV_ROUND_UP);
+    int needed = out_samples * 4;
+    if (needed <= 0) return;
+    if (needed > vp->audio_buf_cap) {
+        uint8_t *nb = (uint8_t *)realloc(vp->audio_buf, (size_t)needed);
+        if (!nb) return;
+        vp->audio_buf = nb;
+        vp->audio_buf_cap = needed;
+    }
+
+    uint8_t *out_ptrs[1] = { vp->audio_buf };
+    int converted = swr_convert(vp->swr_ctx, out_ptrs, out_samples,
+                                (const uint8_t **)af->data, af->nb_samples);
+    if (converted <= 0) return;
+
+    if (vp->volume < 100) {
+        int16_t *pcm = (int16_t *)vp->audio_buf;
+        int total_s16 = converted * 2;
+        for (int i = 0; i < total_s16; ++i) {
+            pcm[i] = (int16_t)((pcm[i] * vp->volume) / 100);
+        }
+    }
+
+    /* Prevent runaway audio buffer growth */
+    if (SDL_GetQueuedAudioSize(vp->audio_dev) < (Uint32)(48000 * 4)) {
+        SDL_QueueAudio(vp->audio_dev, vp->audio_buf, (Uint32)(converted * 4));
+    }
+}
+
+static bool decode_next_video_frame(DgsVideoPlayer *vp) {
+    while (true) {
+        int r = avcodec_receive_frame(vp->vdec_ctx, vp->vframe);
+        if (r == 0) {
+            return true;
+        }
+        if (r == AVERROR_EOF) {
+            return false;
+        }
+
+        if (vp->eof_reached) {
+            return false;
+        }
+
+        int rr = av_read_frame(vp->fmt_ctx, vp->pkt);
+        if (rr < 0) {
+            vp->eof_reached = true;
+            avcodec_send_packet(vp->vdec_ctx, NULL);
+            continue;
+        }
+
+        if (vp->pkt->stream_index == vp->vstream_idx) {
+            avcodec_send_packet(vp->vdec_ctx, vp->pkt);
+        } else if (vp->pkt->stream_index == vp->astream_idx && vp->adec_ctx) {
+            if (avcodec_send_packet(vp->adec_ctx, vp->pkt) == 0) {
+                while (avcodec_receive_frame(vp->adec_ctx, vp->aframe) == 0) {
+                    queue_audio_frame(vp, vp->aframe);
+                }
+            }
+        }
+        av_packet_unref(vp->pkt);
+    }
+}
+
+bool dgs_video_update(DgsVideoPlayer *vp, float dt_sec) {
+    if (!vp || !vp->playing || vp->paused || !vp->fmt_ctx) return false;
+    if (dt_sec > 0.1f) dt_sec = 0.1f;
+
+    /* Show first frame immediately on open */
+    if (vp->clock_sec == 0.0 && vp->next_frame_pts == 0.0) {
+        if (decode_next_video_frame(vp)) {
+            if (ensure_texture(vp, vp->vframe->width, vp->vframe->height)) {
+                SDL_UpdateYUVTexture(vp->texture, NULL,
+                    vp->vframe->data[0], vp->vframe->linesize[0],
+                    vp->vframe->data[1], vp->vframe->linesize[1],
+                    vp->vframe->data[2], vp->vframe->linesize[2]);
+                vp->has_frame = true;
+            }
+            vp->next_frame_pts = vp->frame_duration;
+            vp->clock_sec += (double)dt_sec;
+            return true;
+        }
+    }
+
+    vp->clock_sec += (double)dt_sec;
+    bool updated = false;
+
+    while (vp->clock_sec >= vp->next_frame_pts) {
+        if (!decode_next_video_frame(vp)) {
+            if (vp->loop) {
+                av_seek_frame(vp->fmt_ctx, -1, 0, AVSEEK_FLAG_BACKWARD);
+                avcodec_flush_buffers(vp->vdec_ctx);
+                if (vp->adec_ctx) avcodec_flush_buffers(vp->adec_ctx);
+                vp->eof_reached = false;
+                vp->clock_sec = 0.0;
+                vp->next_frame_pts = 0.0;
+                if (decode_next_video_frame(vp)) {
+                    if (ensure_texture(vp, vp->vframe->width, vp->vframe->height)) {
+                        SDL_UpdateYUVTexture(vp->texture, NULL,
+                            vp->vframe->data[0], vp->vframe->linesize[0],
+                            vp->vframe->data[1], vp->vframe->linesize[1],
+                            vp->vframe->data[2], vp->vframe->linesize[2]);
+                        vp->has_frame = true;
+                        updated = true;
+                    }
+                    vp->next_frame_pts = vp->frame_duration;
+                }
+            } else {
+                vp->playing = false;
+                vp->finished = true;
+            }
+            break;
+        }
+
+        if (ensure_texture(vp, vp->vframe->width, vp->vframe->height)) {
+            SDL_UpdateYUVTexture(vp->texture, NULL,
+                vp->vframe->data[0], vp->vframe->linesize[0],
+                vp->vframe->data[1], vp->vframe->linesize[1],
+                vp->vframe->data[2], vp->vframe->linesize[2]);
+            vp->has_frame = true;
+            updated = true;
+        }
+        vp->next_frame_pts += vp->frame_duration;
+    }
+
+    return updated;
+}
+
+void dgs_video_render(DgsVideoPlayer *vp, SDL_Renderer *sdl_renderer) {
+    if (!vp || !vp->texture || !vp->has_frame || !sdl_renderer) return;
+    SDL_Rect dst = {0, 0, 1280, 720};
+    if (vp->tex_w > 0 && vp->tex_h > 0) {
+        float src_ar = (float)vp->tex_w / (float)vp->tex_h;
+        float dst_ar = 1280.0f / 720.0f;
+        if (src_ar > dst_ar) {
+            dst.h = (int)(1280.0f / src_ar);
+            dst.y = (720 - dst.h) / 2;
+        } else {
+            dst.w = (int)(720.0f * src_ar);
+            dst.x = (1280 - dst.w) / 2;
+        }
+    }
+    SDL_RenderCopy(sdl_renderer, vp->texture, NULL, &dst);
+}
+
+bool dgs_video_is_playing(const DgsVideoPlayer *vp) {
+    return vp && vp->playing;
+}
+
+bool dgs_video_has_finished(const DgsVideoPlayer *vp) {
+    return vp && vp->finished;
+}
+
+bool dgs_video_has_frame(const DgsVideoPlayer *vp) {
+    return vp && vp->has_frame;
+}
+
+const char *dgs_video_current_path(const DgsVideoPlayer *vp) {
+    return vp ? vp->current_path : "";
+}

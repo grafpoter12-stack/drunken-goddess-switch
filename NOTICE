@@ -9,8 +9,9 @@ dumps, keys, or proprietary Unreal Engine SDK code are included or distributed.
 
 Third-party tools and references consulted (no code copied unless licensed and noted):
 - devkitPro / devkitA64 / libnx (ISC / GPL toolchain, build-time dependency only)
-- SDL2 for Nintendo Switch (zlib license, optional/checked per build)
-- Liberation Mono Bold bitmap glyph rasterization (OFL-1.1, see LICENSES/OFL-LiberationMono.txt)
+- SDL2 & SDL2_ttf for Nintendo Switch (zlib license, build-time dependency)
+- FFmpeg 7.1 for Nintendo Switch (LGPL-2.1+, build-time dependency via devkitPro switch-ffmpeg)
+- Liberation Mono Bold & Liberation Serif Bold fonts (OFL-1.1, see LICENSES/)
 - REA (Reverse Engineer Anything) — https://github.com/morluto/rea (MIT license)
 - PortHub Switch catalog — https://porthub.fun/ (reference metadata only)
 - Architectural studies of public Switch homebrew repositories (NO code copied):

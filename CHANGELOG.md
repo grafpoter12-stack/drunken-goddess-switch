@@ -1,11 +1,15 @@
 # CHANGELOG
 
+## 0.3.0-full (2026-12-22)
+- **Полноценный видео/аудио-порт на базе локальной Steam-копии (`appid 4150720`):**
+  - Добавлен нативный видеодекодер `src/video/video_player_ffmpeg.c` на **`switch-ffmpeg 7.1-5`** (`libavformat`, `libavcodec`, `libswresample`, `libavutil`, H.264 Baseline `IYUV` texture upload без CPU RGB-конверсии + реальное встроенное AAC 48 кГц стерео аудио).
+  - Добавлен режиссёр сцен `src/video/clip_director.c`, привязывающий **все 85 реальных `.mp4` роликов** (`T_PRERENDER_OP_EN`, `T_PRERENDER_TITLE`, `T_FAM_STANDBY_A_TYPEA/B/C`, `CHEERS`, `DRINK`, `SUGGEST`, `SHUFFLE`, `RULE_CUTIN`, `PUKE`, `RESULT`, 12 трюков `T_PLAYER_*`, `CORRIDO`, `TOILET_STAIRS`, `DOOR_OPEN`, `PUNISHMENT`, `CRIME`, `SPECIALART_*`).
+  - Добавлен авто-конвертер `tools/asset_pipeline/extract_local_pak_media.py` + `transcode_for_switch.py`: автоматическое определение `#00FF00` хромакея, удаление зелёного фона (`colorkey` + `despill`) и композитинг на реальный размытый фон свечной таверны *Pandemonium*!
+  - Подключён **`switch-sdl2_ttf 2.22.0-2`** + `FreeType` + `HarfBuzz` со шрифтом **Liberation Serif Bold (OFL-1.1, кириллица + латиница)** и полным редизайном тёмно-золотого готического HUD поверх живого видео.
+  - Пересобран `release/drunken-goddess-switch.nro` (`21 823 544` байт, `0 warnings / 0 errors`, SHA-256 `7ee7fd0836e3fd10dee8f3e9117565f49556b110772fed2531b4f48bc1ccdd67`).
+
 ## 0.2.0-rc1 (2026-12-21)
-- **BLK-001 RESOLVED:** Проинвентаризирована легальная копия Steam (`appid 4150720`, `PUKEY GODDESS SHOT TRICK`, 26 файлов, `1.09 GiB`, реальные `SHA-256` в `reports/source_hashes.sha256`).
-- **Локально подтверждён движок:** **Unreal Engine 5.8** (`++UE5+Release-5.8-CL-58902052`), кодовое имя `Bacchus`, `.pak` v12 (`bEncryptedIndex=0`), `.utoc`/`.ucas` v8 (`container_flags=0x00`), **85 пререндеренных `.mp4` видеоклипов** (`T_FAM_*`, `T_PLAYER_*`, `T_PRERENDER_*`).
-- Выровнена раскладка контроллеров по официальным `Config/SteamInput/switch_pro_controller.vdf` и `switch_joycon_pair_controller.vdf` (`L`/`R` быстрый переход по табам в `BarHub`).
-- Добавлен пошаговый чек-лист для тестирования на Switch: `docs/SWITCH_TEST_CHECKLIST.md`.
-- Пересобран и верифицирован `release/drunken-goddess-switch.nro` (`SHA-256: 754f8a859ced3297d2e3bf70d0e58f00b3937d4755e516ff6cb897bf3279f86c`).
+- Инвентаризация Steam-копии, подтверждение UE5.8 (`Bacchus`), выравнивание VDF-контролов.
 
 ## 0.1.0-alpha (2026-12-21)
-- Первичная clean-room реализация runtime, автотестов (3/3 Python + 261/261 C), документации и первого Switch `.nro`.
+- Первичная clean-room реализация ядра и автотестов.
