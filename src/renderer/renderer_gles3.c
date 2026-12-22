@@ -360,7 +360,10 @@ static int load_or_find_tex(DgsRenderer3D *r, const char *stem) {
     char path[512];
     snprintf(path, sizeof(path), "%s/textures/%s.png", r->data_dir, stem);
     SDL_Surface *raw = IMG_Load(path);
-    if (!raw) return -1;
+    if (!raw) {
+        fprintf(stderr, "[tex] WARN IMG_Load(%s): %s\n", path, IMG_GetError());
+        return -1;
+    }
 
     SDL_Surface *rgba = SDL_ConvertSurfaceFormat(raw, SDL_PIXELFORMAT_RGBA32, 0);
     SDL_FreeSurface(raw);
@@ -661,7 +664,11 @@ void dgs_r3d_warmup(DgsRenderer3D *r) {
         "T_CARD_I_01_Demonblessing_090_LEVEL1",
         "T_CARD_I_01_Resetshot_100_LEVEL1",
         "T_CARD_I_01_Cooldown_030_LEVEL1",
-        "T_CARD_I_01_Madnessbell_060_LEVEL1"
+        "T_CARD_I_01_Madnessbell_060_LEVEL1",
+        "T_ENDING_000", "T_ENDING_010", "T_ENDING_020", "T_ENDING_030",
+        "T_ENDING_040", "T_ENDING_050", "T_ENDING_060", "T_ENDING_070",
+        "T_ENDING_080", "T_ENDING_090", "T_ENDING_100",
+        "T_SPECIALART_000", "T_SPECIALART_010", "T_SPECIALART_020"
     };
     for (size_t i = 0; i < sizeof(preload_ui) / sizeof(preload_ui[0]); i++) {
         (void)load_or_find_tex(r, preload_ui[i]);
@@ -1073,6 +1080,28 @@ void dgs_r3d_draw_sprite(DgsRenderer3D *r, const char *tex_stem, int x, int y, i
     int tid = load_or_find_tex(r, tex_stem);
     if (tid < 0) return;
     draw_2d_quad(r, (float)x, (float)y, (float)w, (float)h, tint, r->gpu_tex[tid].gl_id, 1);
+}
+
+void dgs_r3d_draw_sprite_fit(DgsRenderer3D *r, const char *tex_stem, int bx, int by, int bw, int bh, DgsColor tint) {
+    if (!r || !tex_stem || !tex_stem[0] || bw <= 0 || bh <= 0) return;
+    int tid = load_or_find_tex(r, tex_stem);
+    if (tid < 0) return;
+    int tw = r->gpu_tex[tid].w;
+    int th = r->gpu_tex[tid].h;
+    float dw = (float)bw;
+    float dh = (float)bh;
+    if (tw > 0 && th > 0) {
+        float sar = (float)tw / (float)th;
+        float dar = (float)bw / (float)bh;
+        if (sar > dar) {
+            dh = dw / sar;
+        } else {
+            dw = dh * sar;
+        }
+    }
+    float dx = (float)bx + ((float)bw - dw) * 0.5f;
+    float dy = (float)by + ((float)bh - dh) * 0.5f;
+    draw_2d_quad(r, dx, dy, dw, dh, tint, r->gpu_tex[tid].gl_id, 1);
 }
 
 static uint32_t fnv1a_str(const char *s) {

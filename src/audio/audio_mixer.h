@@ -29,6 +29,7 @@ void dgs_ogg_audio_apply_settings(DgsOggAudio *oa, int bgm_vol, int sfx_vol, boo
 
 /* Switches BGM track if needed (no-op if already playing the target file). */
 void dgs_ogg_audio_set_bgm_state(DgsOggAudio *oa, AppState state, int story_level, float tension_ratio, RoundOutcome outcome);
+void dgs_ogg_audio_play_bgm_file(DgsOggAudio *oa, const char *rel_path, int loops);
 
 /* Plays a real SE .ogg corresponding to DgsSfxId (or specific named clip). */
 void dgs_ogg_audio_play_sfx(DgsOggAudio *oa, DgsSfxId sfx);

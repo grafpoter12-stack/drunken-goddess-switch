@@ -226,6 +226,7 @@ int main(int argc, char **argv) {
 
     AppState prev_state = APP_STATE_ERROR;
     TurnAnimPhase prev_phase = TURN_ANIM_IDLE;
+    uint32_t prev_cutscene_seq = 0u;
     int prev_overlay_clip = -1;
     int prev_femme_clip = -1;
     bool overlay_chromakey = false;
@@ -261,24 +262,34 @@ int main(int argc, char **argv) {
                                      app.game.save.settings.sfx_volume,
                                      app.game.save.settings.muted,
                                      app.state == APP_STATE_PAUSE);
-        dgs_ogg_audio_set_bgm_state(oa, app.state, app.game.save.story_level,
-                                    app.audio.intox_tension, app.game.last_outcome);
-
-        /* Unified Animation Director driving separate Overlay & Femme 3D video tracks */
+        /* Unified Animation Director driving separate Overlay & Femme 3D video + Cutscene Audio tracks */
         DgsAnimDirective dir;
         dgs_anim_plan(&app, &dir);
+
+        if (dir.bgm_override) {
+            dgs_ogg_audio_play_bgm_file(oa, dir.bgm_override,
+                (app.state == APP_STATE_BOOT && app.active_cutscene == CUTSCENE_NONE) ? 1 : -1);
+        } else {
+            dgs_ogg_audio_set_bgm_state(oa, app.state, app.game.save.story_level,
+                                        app.audio.intox_tension, app.game.last_outcome);
+        }
+
         float f_ratio = (float)app.game.femme_intox /
                         (float)(app.game.femme_limit > 0 ? app.game.femme_limit : 100);
-        bool state_or_phase_changed = (app.state != prev_state) || (app.turn_phase != prev_phase);
+        bool seq_changed = (app.state != prev_state) || (app.turn_phase != prev_phase) ||
+                           (app.cutscene_seq_id != prev_cutscene_seq);
 
-        if (state_or_phase_changed || dir.overlay_clip != prev_overlay_clip) {
+        if (seq_changed && dir.se_cue) {
+            dgs_ogg_audio_play_file(oa, dir.se_cue, 0);
+        }
+
+        if (seq_changed || dir.overlay_clip != prev_overlay_clip) {
             if (dir.overlay_clip < 0) {
                 if (prev_overlay_clip >= 0) {
                     dgs_video_stop(vp_overlay);
                     dgs_video_clear_frame(vp_overlay);
                 }
-            } else if (dir.overlay_clip != prev_overlay_clip || state_or_phase_changed) {
-                /* Do not restart looping Title video across Boot Loading -> MainMenu -> Settings */
+            } else if (dir.overlay_clip != prev_overlay_clip || seq_changed) {
                 bool keep_looping = dir.overlay_loop && (dir.overlay_clip == prev_overlay_clip) &&
                                     dgs_video_is_playing(vp_overlay);
                 if (!keep_looping) {
@@ -291,13 +302,13 @@ int main(int argc, char **argv) {
             prev_overlay_clip = dir.overlay_clip;
         }
 
-        if (state_or_phase_changed || dir.femme_clip != prev_femme_clip) {
+        if (seq_changed || dir.femme_clip != prev_femme_clip) {
             if (dir.femme_clip < 0) {
                 if (prev_femme_clip >= 0) {
                     dgs_video_stop(vp_femme);
                     dgs_video_clear_frame(vp_femme);
                 }
-            } else if (dir.femme_clip != prev_femme_clip || state_or_phase_changed) {
+            } else if (dir.femme_clip != prev_femme_clip || seq_changed) {
                 bool keep_femme = dir.femme_loop && (dir.femme_clip == prev_femme_clip) &&
                                   dgs_video_is_playing(vp_femme);
                 if (!keep_femme) {
@@ -309,12 +320,13 @@ int main(int argc, char **argv) {
             prev_femme_clip = dir.femme_clip;
         }
 
-        if (state_or_phase_changed && dir.voice_cue != ANIM_VOICE_NONE) {
+        if (seq_changed && dir.voice_cue != ANIM_VOICE_NONE) {
             dgs_ogg_audio_play_voice(oa, to_mixer_voice(dir.voice_cue), app.game.save.story_level, &app.game.rng);
         }
 
         prev_state = app.state;
         prev_phase = app.turn_phase;
+        prev_cutscene_seq = app.cutscene_seq_id;
 
         dgs_video_set_paused(vp_femme, app.state == APP_STATE_PAUSE);
         dgs_video_set_paused(vp_overlay, app.state == APP_STATE_PAUSE);

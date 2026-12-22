@@ -1,4 +1,5 @@
 #include "ui_screens_3d.h"
+#include "../animation/animation_director.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -380,12 +381,16 @@ static void render_result_or_ending_hud(const DgsApp *app, DgsRenderer3D *r, boo
         char thumb[32];
         int eid = (int)g->triggered_ending * 10;
         snprintf(thumb, sizeof(thumb), "T_ENDING_%03d", eid);
-        dgs_r3d_draw_sprite(r, thumb, 860, 40, 380, 214, COL_WHITE);
-        dgs_r3d_draw_sprite(r, "Bacchus_GUI_01_DaialogueBASE-01_DialogueBox", 140, 470, 1000, 190, dgs_rgba(255, 255, 255, 240));
-        dgs_r3d_draw_sprite(r, "Bacchus_GUI_01_DaialogueBASE-02_Fam_Obi", 170, 456, 360, 34, COL_WHITE);
-        dgs_r3d_text_center(r, 350, 462, 1, COL_WHITE, dgs_ending_title(g->triggered_ending, lang));
-        dgs_r3d_text_center(r, 640, 514, 2, COL_GOLD, dgs_ending_epilogue(g->triggered_ending, lang));
-        dgs_r3d_text_center(r, 640, 616, 1, COL_CREAM, (lang == LANG_RU) ? "[A] Главное меню" : "[A] Main Menu");
+        dgs_r3d_rect_fill(r, 0, 0, 1280, 720, dgs_rgba(6, 4, 10, 235));
+        /* WB_Ending: centered full-aspect ScaleBox PictureImage + Title Band + Voice/Epilogue Band */
+        dgs_r3d_draw_sprite_fit(r, thumb, 260, 70, 760, 380, COL_WHITE);
+        dgs_r3d_draw_sprite(r, "Bacchus_GUI_01_DaialogueBASE-01_DialogueBox", 130, 464, 1020, 198, dgs_rgba(255, 255, 255, 240));
+        dgs_r3d_draw_sprite(r, "Bacchus_GUI_01_DaialogueBASE-02_Fam_Obi", 164, 448, 420, 34, COL_WHITE);
+        dgs_r3d_text_center(r, 374, 454, 1, COL_WHITE, dgs_ending_title(g->triggered_ending, lang));
+        dgs_r3d_text_center(r, 640, 508, 2, COL_GOLD, dgs_ending_epilogue(g->triggered_ending, lang));
+        dgs_r3d_text_center(r, 640, 614, 1, COL_CREAM,
+                            (lang == LANG_RU) ? "[A] Главное меню   |   [X] Повтор кат-сцены"
+                                              : "[A] Main Menu   |   [X] Replay Cutscene");
         return;
     }
 
@@ -465,11 +470,40 @@ void dgs_ui3d_render(const DgsApp *app, DgsRenderer3D *r,
     if (!app || !r) return;
     dgs_r3d_begin_frame(r, COL_BG_CLEAR);
 
+    DgsAnimDirective dir;
+    dgs_anim_plan(app, &dir);
+
+    if (app->active_cutscene != CUTSCENE_NONE) {
+        if (dir.overlay_clip >= 0 && !dir.overlay_chromakey && vp_overlay && dgs_video_has_frame(vp_overlay)) {
+            dgs_r3d_draw_video_fullscreen(r, vp_overlay, false);
+        } else if (dir.overlay_chromakey) {
+            render_3d_bar_camera(app, r, vp_femme, false);
+            if (vp_overlay && dgs_video_has_frame(vp_overlay)) {
+                dgs_r3d_draw_video_fullscreen(r, vp_overlay, true);
+            }
+        } else if (dir.comic_tex) {
+            dgs_r3d_draw_sprite_fit(r, dir.comic_tex, 0, 0, 1280, 720, COL_WHITE);
+            if (dir.inset_tex) {
+                dgs_r3d_draw_sprite_fit(r, dir.inset_tex, 500, 120, 280, 360, COL_WHITE);
+            }
+        }
+
+        dgs_r3d_begin_hud(r);
+        if (dir.caption && dir.caption[0]) {
+            dgs_r3d_draw_sprite(r, "Bacchus_GUI_01_DaialogueBASE-01_DialogueBox", 170, 540, 940, 118, dgs_rgba(255, 255, 255, 238));
+            dgs_r3d_text_center(r, 640, 578, 2, COL_CREAM, dir.caption);
+        }
+        draw_ue5_button(r, 956, 658, 294, 44, true, "Base_Button_Normal_", "Base_Button_Hovered_",
+                        (app->game.save.settings.language == LANG_RU) ? "[A] Далее  [B] Пропуск" : "[A] Next  [B] Skip", 1);
+        render_diagnostics_overlay(app, r, vp_femme, vp_overlay, audio_diag);
+        dgs_r3d_end_frame(r);
+        return;
+    }
+
     bool menu_title_bg = ((app->state == APP_STATE_MAIN_MENU ||
                            (app->state == APP_STATE_SETTINGS && app->prev_state == APP_STATE_MAIN_MENU)) &&
                           vp_overlay && dgs_video_has_frame(vp_overlay));
-    bool fullscreen_opaque = (app->state == APP_STATE_BOOT || app->state == APP_STATE_LOADING ||
-                              app->state == APP_STATE_ENDING || menu_title_bg);
+    bool fullscreen_opaque = (app->state == APP_STATE_BOOT || app->state == APP_STATE_LOADING || menu_title_bg);
 
     if (fullscreen_opaque && vp_overlay && dgs_video_has_frame(vp_overlay)) {
         dgs_r3d_draw_video_fullscreen(r, vp_overlay, false);

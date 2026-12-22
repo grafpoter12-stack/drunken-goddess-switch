@@ -127,7 +127,7 @@ void dgs_ogg_audio_apply_settings(DgsOggAudio *oa, int bgm_vol, int sfx_vol, boo
 
 static void play_bgm_file(DgsOggAudio *oa, const char *rel_path, int loops) {
     if (!oa || !oa->ok || !rel_path) return;
-    if (strcmp(oa->current_bgm, rel_path) == 0 && Mix_PlayingMusic()) return;
+    if (strcmp(oa->current_bgm, rel_path) == 0 && (loops == 1 || Mix_PlayingMusic())) return;
 
     char full[512];
     snprintf(full, sizeof(full), "%s/audio/%s", oa->data_dir, rel_path);
@@ -155,13 +155,22 @@ static void play_bgm_file(DgsOggAudio *oa, const char *rel_path, int loops) {
     if (oa->last_paused) Mix_PauseMusic();
 }
 
+void dgs_ogg_audio_play_bgm_file(DgsOggAudio *oa, const char *rel_path, int loops) {
+    play_bgm_file(oa, rel_path, loops);
+}
+
 void dgs_ogg_audio_set_bgm_state(DgsOggAudio *oa, AppState state, int story_level, float tension_ratio, RoundOutcome outcome) {
     if (!oa || !oa->ok) return;
 
     if (story_level < 1) story_level = 1;
     if (story_level > 5) story_level = 5;
 
-    if (state == APP_STATE_MAIN_MENU || state == APP_STATE_BOOT || state == APP_STATE_LOADING || state == APP_STATE_SETTINGS) {
+    if (state == APP_STATE_BOOT) {
+        play_bgm_file(oa, "BGM/opening_en.ogg", 1);
+        return;
+    }
+
+    if (state == APP_STATE_MAIN_MENU || state == APP_STATE_LOADING || state == APP_STATE_SETTINGS) {
         play_bgm_file(oa, "BGM/bgm010.ogg", -1);
         return;
     }

@@ -59,6 +59,7 @@ void dgs_r3d_rect_fill(DgsRenderer3D *r, int x, int y, int w, int h, DgsColor c)
 void dgs_r3d_rect_outline(DgsRenderer3D *r, int x, int y, int w, int h, int thickness, DgsColor c);
 void dgs_r3d_vignette_intox(DgsRenderer3D *r, float intox_0_1, float time_sec);
 void dgs_r3d_draw_sprite(DgsRenderer3D *r, const char *tex_stem, int x, int y, int w, int h, DgsColor tint);
+void dgs_r3d_draw_sprite_fit(DgsRenderer3D *r, const char *tex_stem, int bx, int by, int bw, int bh, DgsColor tint);
 void dgs_r3d_text(DgsRenderer3D *r, int x, int y, int scale, DgsColor c, const char *utf8);
 void dgs_r3d_text_center(DgsRenderer3D *r, int cx, int y, int scale, DgsColor c, const char *utf8);
 int dgs_r3d_text_width(DgsRenderer3D *r, int scale, const char *utf8);

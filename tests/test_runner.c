@@ -436,10 +436,12 @@ static void test_animation_director_dual_layers(void) {
     dgs_input_init(&in);
     app.wait_for_external_clips = true;
 
-    /* 1. Boot keeps opening playing until skip or finish */
+    /* 1. Boot keeps opening playing + opening audio until skip or finish */
     dgs_anim_plan(&app, &dir);
     CHECK(dir.overlay_clip == CLIP_OPENING_EN && !dir.overlay_chromakey && dir.femme_clip == -1,
           "Boot plays fullscreen opening without Femme layer");
+    CHECK(dir.bgm_override && strcmp(dir.bgm_override, "BGM/opening_en.ogg") == 0,
+          "Boot schedules opening_en.ogg audio track");
     dgs_app_update(&app, &in, 1.0f);
     CHECK(app.state == APP_STATE_BOOT, "Boot waits for opening instead of cutting at 0.4s");
     dgs_input_begin_frame(&in, ACT_CONFIRM, true);
@@ -456,10 +458,19 @@ static void test_animation_director_dual_layers(void) {
     CHECK(dir.overlay_clip == CLIP_TITLE_LOOP && dir.overlay_loop && dir.femme_clip == -1,
           "MainMenu uses original CLIP_TITLE_LOOP background");
 
-    /* 3. Gameplay Trick Card keeps Femme behind bar AND puts T_PLAYER_* on chromakey overlay */
+    /* 3. New Game enters Prologue cutscene, Skip enters Gameplay */
     dgs_input_begin_frame(&in, ACT_CONFIRM, true);
     dgs_app_update(&app, &in, 0.016f);
-    CHECK(app.state == APP_STATE_GAMEPLAY, "Menu Confirm enters Gameplay");
+    CHECK(app.state == APP_STATE_GAMEPLAY && app.active_cutscene == CUTSCENE_PROLOGUE,
+          "New Game starts CUTSCENE_PROLOGUE");
+    dgs_anim_plan(&app, &dir);
+    CHECK(dir.comic_tex && strcmp(dir.comic_tex, "T_EVENT_000_020") == 0,
+          "Prologue step 0 uses T_EVENT_000_020");
+    dgs_input_begin_frame(&in, ACT_CANCEL, true);
+    dgs_app_update(&app, &in, 0.016f);
+    CHECK(app.active_cutscene == CUTSCENE_NONE, "Cancel skips Prologue cutscene into Gameplay");
+
+    /* 4. Trick Card keeps Femme behind bar AND puts T_PLAYER_* on chromakey overlay */
     dgs_input_begin_frame(&in, ACT_TRICK_CHECK, true);
     dgs_app_update(&app, &in, 0.016f);
     dgs_anim_plan(&app, &dir);
@@ -478,11 +489,19 @@ static void test_animation_director_dual_layers(void) {
     dgs_app_update(&app, &in, 0.016f);
     CHECK(app.turn_phase == TURN_ANIM_IDLE, "Card use yields cleanly back to IDLE after clip completes");
 
-    /* 4. Result state triggers Femme result clip */
+    /* 5. Result & Ending cutscenes cover all 11 endings */
     dgs_app_transition(&app, APP_STATE_RESULT);
     dgs_anim_plan(&app, &dir);
     CHECK(dir.femme_clip == CLIP_FEMME_RESULT && dir.overlay_clip == -1,
           "Result state triggers CLIP_FEMME_RESULT");
+
+    for (int e = 0; e < DGS_MAX_ENDINGS; e++) {
+        DgsCutsceneStep st;
+        CHECK(dgs_cutscene_get_step(CUTSCENE_ENDING_STORY, (EndingId)e, 0, LANG_RU, &st),
+              "Every ending 0..10 has a cutscene sequence");
+        CHECK(st.video_clip >= 0 || st.comic_tex != NULL,
+              "Every ending step 0 provides real video or comic texture");
+    }
 
     dgs_save_delete(save_path);
 }
