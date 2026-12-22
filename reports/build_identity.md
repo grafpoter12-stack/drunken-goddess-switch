@@ -2,15 +2,15 @@
 
 | Поле | Фактическое значение (`v2.0.0-3d-ue5`) |
 |---|---|
-| Git branch | `port/full-fidelity-v2` (branched from `main` `3761ed9`, build SHA `fa8f932`) |
-| APP_VERSION | `2.0.0-3d-ue5` (compiled with `-DDGS_GIT_SHA="fa8f932"`) |
+| Git branch | `port/full-fidelity-v2` (branched from `main` `3761ed9`, build SHA `643ed7c`) |
+| APP_VERSION | `2.0.0-3d-ue5` (compiled with `-DDGS_GIT_SHA="643ed7c"`) |
 | NACP title / version | `Drunken Goddess Switch` / `2.0.0-3d-ue5` |
-| NRO SHA-256 (`build/` = `release/` = `sd_ready/`) | `4f1ab0a09c69b5fc1153e1455bc697b0d3300c0322c6462990159d10032ccc02` |
-| NRO size | `23474232` bytes |
-| Renderer backend | OpenGL ES 3.0 (`switch-mesa`, `SDL_GL_CreateContext`, warmup enabled) |
-| Audio backend | `SDL2_mixer` 48 kHz stereo + `libvorbisidec` (890 `.ogg`, startup self-test) |
-| Video backend | Dual `DgsVideoPlayer` (`vp_femme` 3D billboard + `vp_overlay` title/skill/ending) |
-| Verification stamp | Python 3/3 PASS, C 291/291 PASS, Switch `.nro` `verify_release.sh` PASS; HW `NOT TESTED` |
+| NRO SHA-256 (`build/` = `release/` = `sd_ready/`) | `3fa224cc57d419aef68373e105f2dd619f37eba915b3724d87e5267ac8ff539f` |
+| NRO size | `23482424` bytes |
+| Renderer backend | OpenGL ES 3.0 (`switch-mesa`, `SDL_GL_CreateContext`, warmup enabled + `T_ENDING_000..100` / `T_SPECIALART_000..020` + `dgs_r3d_draw_sprite_fit`) |
+| Audio backend | `SDL2_mixer` 48 kHz stereo + `libvorbisidec` (892 `.ogg` включая `BGM/opening_{en,jp}.ogg`, startup self-test) |
+| Video backend | Dual `DgsVideoPlayer` (`vp_femme` 3D billboard + `vp_overlay` title/cutscene/skill/ending) |
+| Verification stamp | Python 3/3 PASS, C 316/316 PASS, Switch `.nro` `verify_release.sh` PASS; HW `NOT TESTED` |
 
 ## Историческая причина рассинхронизации на фото (`v0.5.0-polish`)
 - Фотографии с `v0.5.0-polish` / `snd=SYNTH` показывали старый билд `.nro` на SD-карте.

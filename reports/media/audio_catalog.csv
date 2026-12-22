@@ -30,6 +30,8 @@ Bacchus/Audio/BGM/bgm180.ogg,BGM/bgm180.ogg,1411695,vorbis_ogg,BANK,PASS
 Bacchus/Audio/BGM/bgm190.ogg,BGM/bgm190.ogg,1414736,vorbis_ogg,BANK,PASS
 Bacchus/Audio/BGM/bgm200.ogg,BGM/bgm200.ogg,1377399,vorbis_ogg,BANK,PASS
 Bacchus/Audio/BGM/bgm210.ogg,BGM/bgm210.ogg,1958046,vorbis_ogg,BANK,PASS
+Bacchus/Audio/BGM/opening_en.ogg,BGM/opening_en.ogg,577689,vorbis_ogg,YES,PASS
+Bacchus/Audio/BGM/opening_jp.ogg,BGM/opening_jp.ogg,577689,vorbis_ogg,YES,PASS
 Bacchus/Audio/ME/me001.ogg,ME/me001.ogg,73902,vorbis_ogg,YES,PASS
 Bacchus/Audio/ME/me002.ogg,ME/me002.ogg,54298,vorbis_ogg,YES,PASS
 Bacchus/Audio/ME/me004.ogg,ME/me004.ogg,57351,vorbis_ogg,BANK,PASS
