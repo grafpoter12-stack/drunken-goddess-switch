@@ -6,12 +6,23 @@
 #include "../gameplay/game_state.h"
 #include "../input/input.h"
 #include "../resources/resources.h"
+#include "../world/world_3d.h"
+
+typedef enum {
+    TURN_ANIM_IDLE = 0,
+    TURN_ANIM_PLAYER,
+    TURN_ANIM_FEMME,
+    TURN_ANIM_OUTCOME
+} TurnAnimPhase;
 
 typedef struct {
     AppState state;
     AppState prev_state;
     float state_time;
     float femme_turn_timer;
+    TurnAnimPhase turn_phase;
+    float turn_phase_timer;
+    int last_card_used;
     int menu_cursor;
     int settings_cursor;
     int pause_cursor;
@@ -21,9 +32,16 @@ typedef struct {
     char save_path[256];
     char error_msg[128];
 
+    /* 3D Camera & SearchControls exploration state */
+    float explore_pos[3];
+    float explore_yaw;
+    float explore_pitch;
+    int explore_nearest_spot;
+
     GameSession game;
     DgsAudioEngine audio;
     DgsResourceManifest resources;
+    DgsSceneWorld world;
     DgsDiag diag;
 } DgsApp;
 
@@ -31,5 +49,6 @@ void dgs_app_init(DgsApp *app, const char *save_path, const char *manifest_path,
 void dgs_app_transition(DgsApp *app, AppState next);
 void dgs_app_update(DgsApp *app, const DgsInput *in, float dt_sec);
 void dgs_app_save_now(DgsApp *app);
+void dgs_app_reset_explore_pose(DgsApp *app);
 
 #endif

@@ -1,7 +1,19 @@
 #include "app.h"
 #include "../save/save.h"
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
+
+void dgs_app_reset_explore_pose(DgsApp *app) {
+    if (!app) return;
+    /* Standing behind the bar stool looking toward Femme & the bottle shelves */
+    app->explore_pos[0] = 0.0f;
+    app->explore_pos[1] = 1.72f;
+    app->explore_pos[2] = -0.35f;
+    app->explore_yaw = -90.0f;
+    app->explore_pitch = -4.0f;
+    app->explore_nearest_spot = -1;
+}
 
 void dgs_app_save_now(DgsApp *app) {
     if (!app->save_path[0]) return;
@@ -16,6 +28,13 @@ void dgs_app_transition(DgsApp *app, AppState next) {
     app->prev_state = app->state;
     app->state = next;
     app->state_time = 0.0f;
+    if (next == APP_STATE_GAMEPLAY) {
+        app->turn_phase = TURN_ANIM_IDLE;
+        app->turn_phase_timer = 0.0f;
+        app->last_card_used = -1;
+    } else if (next == APP_STATE_BAR_HUB) {
+        dgs_app_reset_explore_pose(app);
+    }
 
     dgs_audio_set_paused(&app->audio, next == APP_STATE_PAUSE);
     if (next == APP_STATE_EXIT) {
@@ -30,6 +49,9 @@ void dgs_app_init(DgsApp *app, const char *save_path, const char *manifest_path,
     memset(app, 0, sizeof(*app));
     app->state = APP_STATE_BOOT;
     app->prev_state = APP_STATE_BOOT;
+    app->last_card_used = -1;
+    app->explore_nearest_spot = -1;
+    dgs_app_reset_explore_pose(app);
     if (save_path) snprintf(app->save_path, sizeof(app->save_path), "%s", save_path);
 
     dgs_diag_init(&app->diag);
@@ -196,69 +218,177 @@ static void handle_gameplay(DgsApp *app, const DgsInput *in, float dt_sec) {
     float f_ratio = (float)app->game.femme_intox / (float)(app->game.femme_limit > 0 ? app->game.femme_limit : 100);
     dgs_audio_set_tension(&app->audio, p_ratio > f_ratio ? p_ratio : f_ratio);
 
-    /* Wait briefly for Femme's turn so the player can follow her action */
+    /* Outcome animation beat so Femme's puke/win reaction is always visible */
+    if (app->turn_phase == TURN_ANIM_OUTCOME) {
+        app->turn_phase_timer += dt_sec;
+        if (app->turn_phase_timer >= 1.85f) {
+            app->turn_phase = TURN_ANIM_IDLE;
+            app->turn_phase_timer = 0.0f;
+            if (app->game.triggered_ending != ENDING_NONE) {
+                dgs_audio_trigger_sfx(&app->audio, SFX_ENDING_CHIME);
+                dgs_app_transition(app, APP_STATE_ENDING);
+            } else {
+                bool won = (app->game.last_outcome == ROUND_OUTCOME_PLAYER_WIN ||
+                            app->game.last_outcome == ROUND_OUTCOME_PLAYER_OVERKILL);
+                dgs_audio_trigger_sfx(&app->audio, won ? SFX_WIN_STING : SFX_LOSE_STING);
+                dgs_app_transition(app, APP_STATE_RESULT);
+            }
+        }
+        return;
+    }
+
+    /* Player action clip plays first; Femme waits until player animation completes! */
+    if (app->turn_phase == TURN_ANIM_PLAYER) {
+        app->turn_phase_timer += dt_sec;
+        if (app->turn_phase_timer >= 1.45f) {
+            app->turn_phase_timer = 0.0f;
+            if (app->game.last_outcome != ROUND_OUTCOME_NONE) {
+                app->turn_phase = TURN_ANIM_OUTCOME;
+                return;
+            }
+            if (!app->game.player_turn) {
+                if (dgs_game_femme_take_turn(&app->game)) {
+                    dgs_audio_trigger_sfx(&app->audio, SFX_GLASS_POUR);
+                }
+                app->turn_phase = TURN_ANIM_FEMME;
+            } else {
+                app->turn_phase = TURN_ANIM_IDLE;
+            }
+        }
+        return;
+    }
+
+    /* Femme's animation clearly plays on her 3D quad after she draws & drinks */
+    if (app->turn_phase == TURN_ANIM_FEMME) {
+        app->turn_phase_timer += dt_sec;
+        if (app->turn_phase_timer >= 1.65f) {
+            app->turn_phase_timer = 0.0f;
+            if (app->game.last_outcome != ROUND_OUTCOME_NONE) {
+                app->turn_phase = TURN_ANIM_OUTCOME;
+            } else {
+                app->turn_phase = TURN_ANIM_IDLE;
+            }
+        }
+        return;
+    }
+
+    /* Idle: wait for player or execute immediate Femme turn if player_turn=false externally */
     if (!app->game.player_turn && app->game.last_outcome == ROUND_OUTCOME_NONE) {
-        app->femme_turn_timer += dt_sec;
-        if (app->femme_turn_timer >= 0.75f) {
-            app->femme_turn_timer = 0.0f;
-            if (dgs_game_femme_take_turn(&app->game)) {
-                dgs_audio_trigger_sfx(&app->audio, SFX_GLASS_POUR);
-            }
+        if (dgs_game_femme_take_turn(&app->game)) {
+            dgs_audio_trigger_sfx(&app->audio, SFX_GLASS_POUR);
         }
-    } else {
-        app->femme_turn_timer = 0.0f;
-        if (dgs_input_pressed(in, ACT_LEFT)) {
-            dgs_game_select_glass_step(&app->game, -1);
-            dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
-        }
-        if (dgs_input_pressed(in, ACT_RIGHT)) {
-            dgs_game_select_glass_step(&app->game, 1);
-            dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
-        }
-        if (in->touch_just_pressed && in->touch_y >= 420 && in->touch_y <= 540 && app->game.glass_count > 0) {
-            int total_w = app->game.glass_count * 116;
-            int start_x = 640 - total_w / 2;
-            int idx = (in->touch_x - start_x) / 116;
-            if (idx >= 0 && idx < app->game.glass_count && !app->game.glasses[idx].consumed) {
-                app->game.selected_glass = idx;
-                dgs_game_drink_selected(&app->game);
+        app->turn_phase = TURN_ANIM_FEMME;
+        app->turn_phase_timer = 0.0f;
+        return;
+    }
+
+    app->femme_turn_timer = 0.0f;
+    if (dgs_input_pressed(in, ACT_LEFT)) {
+        dgs_game_select_glass_step(&app->game, -1);
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+    }
+    if (dgs_input_pressed(in, ACT_RIGHT)) {
+        dgs_game_select_glass_step(&app->game, 1);
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+    }
+    if (in->touch_just_pressed && in->touch_y >= 420 && in->touch_y <= 540 && app->game.glass_count > 0) {
+        int total_w = app->game.glass_count * 116;
+        int start_x = 640 - total_w / 2;
+        int idx = (in->touch_x - start_x) / 116;
+        if (idx >= 0 && idx < app->game.glass_count && !app->game.glasses[idx].consumed) {
+            app->game.selected_glass = idx;
+            if (dgs_game_drink_selected(&app->game)) {
                 dgs_audio_trigger_sfx(&app->audio, SFX_GLASS_CLINK);
+                app->last_card_used = -1;
+                app->turn_phase = TURN_ANIM_PLAYER;
+                app->turn_phase_timer = 0.0f;
             }
         }
-        if (dgs_input_pressed(in, ACT_TRICK_CHECK)) {
-            if (dgs_game_use_card(&app->game, CARD_CHECK)) dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+    }
+    if (dgs_input_pressed(in, ACT_TRICK_CHECK)) {
+        if (dgs_game_use_card(&app->game, CARD_CHECK)) {
+            dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+            app->last_card_used = CARD_CHECK;
+            app->turn_phase = TURN_ANIM_PLAYER;
+            app->turn_phase_timer = 0.0f;
         }
-        if (dgs_input_pressed(in, ACT_TRICK_BLESS)) {
-            if (dgs_game_use_card(&app->game, CARD_BLESSING)) dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+    }
+    if (dgs_input_pressed(in, ACT_TRICK_BLESS)) {
+        if (dgs_game_use_card(&app->game, CARD_BLESSING)) {
+            dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+            app->last_card_used = CARD_BLESSING;
+            app->turn_phase = TURN_ANIM_PLAYER;
+            app->turn_phase_timer = 0.0f;
         }
-        if (dgs_input_pressed(in, ACT_TRICK_SWAP)) {
-            if (dgs_game_use_card(&app->game, CARD_SWAP)) dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+    }
+    if (dgs_input_pressed(in, ACT_TRICK_SWAP)) {
+        if (dgs_game_use_card(&app->game, CARD_SWAP)) {
+            dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+            app->last_card_used = CARD_SWAP;
+            app->turn_phase = TURN_ANIM_PLAYER;
+            app->turn_phase_timer = 0.0f;
         }
-        if (dgs_input_pressed(in, ACT_TRICK_COOL)) {
-            if (dgs_game_use_card(&app->game, CARD_COOL_OFF)) dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+    }
+    if (dgs_input_pressed(in, ACT_TRICK_COOL)) {
+        if (dgs_game_use_card(&app->game, CARD_COOL_OFF)) {
+            dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+            app->last_card_used = CARD_COOL_OFF;
+            app->turn_phase = TURN_ANIM_PLAYER;
+            app->turn_phase_timer = 0.0f;
         }
-        if (dgs_input_pressed(in, ACT_TRICK_RULE)) {
-            if (dgs_game_use_card(&app->game, CARD_RULE_SHIFT)) dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+    }
+    if (dgs_input_pressed(in, ACT_TRICK_RULE)) {
+        if (dgs_game_use_card(&app->game, CARD_RULE_SHIFT)) {
+            dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+            app->last_card_used = CARD_RULE_SHIFT;
+            app->turn_phase = TURN_ANIM_PLAYER;
+            app->turn_phase_timer = 0.0f;
         }
-        if (dgs_input_pressed(in, ACT_CONFIRM)) {
-            if (dgs_game_drink_selected(&app->game)) dgs_audio_trigger_sfx(&app->audio, SFX_GLASS_CLINK);
+    }
+    if (dgs_input_pressed(in, ACT_CONFIRM)) {
+        if (dgs_game_drink_selected(&app->game)) {
+            dgs_audio_trigger_sfx(&app->audio, SFX_GLASS_CLINK);
+            app->last_card_used = -1;
+            app->turn_phase = TURN_ANIM_PLAYER;
+            app->turn_phase_timer = 0.0f;
         }
     }
 
-    if (app->game.last_outcome != ROUND_OUTCOME_NONE) {
-        if (app->game.triggered_ending != ENDING_NONE) {
-            dgs_audio_trigger_sfx(&app->audio, SFX_ENDING_CHIME);
-            dgs_app_transition(app, APP_STATE_ENDING);
-        } else {
-            bool won = (app->game.last_outcome == ROUND_OUTCOME_PLAYER_WIN ||
-                        app->game.last_outcome == ROUND_OUTCOME_PLAYER_OVERKILL);
-            dgs_audio_trigger_sfx(&app->audio, won ? SFX_WIN_STING : SFX_LOSE_STING);
-            dgs_app_transition(app, APP_STATE_RESULT);
-        }
+    if (app->game.last_outcome != ROUND_OUTCOME_NONE && app->turn_phase == TURN_ANIM_IDLE) {
+        app->turn_phase = TURN_ANIM_OUTCOME;
+        app->turn_phase_timer = 0.0f;
     }
 }
 
-static void handle_bar_hub(DgsApp *app, const DgsInput *in) {
+static void handle_bar_hub(DgsApp *app, const DgsInput *in, float dt_sec) {
+    /* Smooth 3D SearchControls exploration camera & movement */
+    if (fabsf(in->stick_rx) > 0.12f) {
+        app->explore_yaw += in->stick_rx * 125.0f * dt_sec;
+    }
+    if (fabsf(in->stick_ry) > 0.12f) {
+        app->explore_pitch -= in->stick_ry * 90.0f * dt_sec;
+        if (app->explore_pitch > 55.0f) app->explore_pitch = 55.0f;
+        if (app->explore_pitch < -55.0f) app->explore_pitch = -55.0f;
+    }
+    if (fabsf(in->stick_lx) > 0.15f || fabsf(in->stick_ly) > 0.15f) {
+        float yr = app->explore_yaw * (3.14159265f / 180.0f);
+        float fx = cosf(yr), fz = sinf(yr);
+        float rx = -fz, rz = fx;
+        float spd = 3.2f * dt_sec;
+        /* In SDL/Switch standard stick axes, up is negative stick_ly */
+        float fwd = -in->stick_ly;
+        float str = in->stick_lx;
+        app->explore_pos[0] += (fx * fwd + rx * str) * spd;
+        app->explore_pos[2] += (fz * fwd + rz * str) * spd;
+        /* Keep inside playable tavern/corridor/restroom bounds */
+        if (app->explore_pos[0] < -15.5f) app->explore_pos[0] = -15.5f;
+        if (app->explore_pos[0] > 7.5f) app->explore_pos[0] = 7.5f;
+        if (app->explore_pos[2] < -7.5f) app->explore_pos[2] = -7.5f;
+        if (app->explore_pos[2] > 2.5f) app->explore_pos[2] = 2.5f;
+    }
+    app->explore_nearest_spot = dgs_dscene_nearest_interactable(
+        &app->world, app->explore_pos[0], app->explore_pos[1], app->explore_pos[2], 2.2f, NULL);
+
     const int item_count = 7;
     if (dgs_input_pressed(in, ACT_UP)) {
         app->hub_cursor = (app->hub_cursor + item_count - 1) % item_count;
@@ -268,13 +398,12 @@ static void handle_bar_hub(DgsApp *app, const DgsInput *in) {
         app->hub_cursor = (app->hub_cursor + 1) % item_count;
         dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
     }
-    /* Official SteamInput VDF parity: L/R act as quick tab jump */
-    if (dgs_input_pressed(in, ACT_TRICK_SWAP)) {
-        app->hub_cursor = 0;
+    if (dgs_input_pressed(in, ACT_TRICK_SWAP) || dgs_input_pressed(in, ACT_L1)) {
+        app->hub_cursor = (app->hub_cursor + item_count - 1) % item_count;
         dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
     }
-    if (dgs_input_pressed(in, ACT_TRICK_COOL)) {
-        app->hub_cursor = 5;
+    if (dgs_input_pressed(in, ACT_TRICK_COOL) || dgs_input_pressed(in, ACT_R1)) {
+        app->hub_cursor = (app->hub_cursor + 1) % item_count;
         dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
     }
     if (dgs_input_pressed(in, ACT_CANCEL)) {
@@ -287,8 +416,18 @@ static void handle_bar_hub(DgsApp *app, const DgsInput *in) {
         return;
     }
     if (dgs_input_pressed(in, ACT_CONFIRM)) {
+        int action = app->hub_cursor;
+        if (app->explore_nearest_spot >= 0 && app->world.loaded) {
+            int sid = app->world.interactables[app->explore_nearest_spot].spot_id;
+            if (sid == 13 || sid == 15) action = 0; /* Stool / Bar door -> Duel */
+            else if (sid == 16) action = 1; /* Silver soul */
+            else if (sid == 17) action = 2; /* Gold soul */
+            else if (sid == 18) action = 3; /* Cursed soul */
+            else if (sid == 31 || sid == 32 || sid == 19) action = 4; /* Paintings */
+            else if (sid == 2) action = 5; /* Femme room door */
+        }
         dgs_audio_trigger_sfx(&app->audio, SFX_UI_CONFIRM);
-        switch (app->hub_cursor) {
+        switch (action) {
             case 0:
                 dgs_game_start_round(&app->game, false);
                 dgs_app_transition(app, APP_STATE_GAMEPLAY);
@@ -382,7 +521,7 @@ void dgs_app_update(DgsApp *app, const DgsInput *in, float dt_sec) {
             handle_gameplay(app, in, dt_sec);
             break;
         case APP_STATE_BAR_HUB:
-            handle_bar_hub(app, in);
+            handle_bar_hub(app, in, dt_sec);
             break;
         case APP_STATE_PAUSE:
             handle_pause(app, in);

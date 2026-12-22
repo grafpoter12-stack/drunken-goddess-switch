@@ -21,4 +21,6 @@ release/
 node_modules/
 __pycache__/
 *.pyc
+tools/asset_pipeline/ue5_exporter/bin/
+tools/asset_pipeline/ue5_exporter/obj/
 .DS_Store

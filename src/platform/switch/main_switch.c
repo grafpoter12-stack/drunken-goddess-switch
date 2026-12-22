@@ -1,10 +1,13 @@
 #include "../../app/app.h"
 #include "../../audio/audio.h"
+#include "../../audio/audio_mixer.h"
 #include "../../input/input.h"
-#include "../../renderer/renderer.h"
-#include "../../ui/ui_screens.h"
+#include "../../renderer/renderer_gles3.h"
+#include "../../resources/loc_loader.h"
+#include "../../ui/ui_screens_3d.h"
 #include "../../video/clip_director.h"
 #include "../../video/video_player.h"
+#include "../../world/world_3d.h"
 
 #include <SDL2/SDL.h>
 #include <math.h>
@@ -19,29 +22,11 @@
 #define DGS_DATA_DIR "."
 #endif
 
-typedef struct {
-    DgsAudioEngine *synth;
-    DgsVideoPlayer *video;
-    volatile bool use_video_audio;
-} DgsAudioMixCtx;
-
 static char g_data_dir[256] = DGS_DATA_DIR;
-static char g_debug_banner[384] = "";
 
 static bool file_exists(const char *path) {
     struct stat st;
     return stat(path, &st) == 0 && S_ISREG(st.st_mode);
-}
-
-static void log_diag(const char *msg) {
-    char lp[320];
-    snprintf(lp, sizeof(lp), "%s/debug.log", g_data_dir);
-    FILE *f = fopen(lp, "a");
-    if (f) {
-        fprintf(f, "%s\n", msg);
-        fclose(f);
-    }
-    snprintf(g_debug_banner, sizeof(g_debug_banner), "%s", msg);
 }
 
 static void resolve_data_dir(const char *argv0) {
@@ -64,6 +49,11 @@ static void resolve_data_dir(const char *argv0) {
 
     for (int i = 0; i < n; ++i) {
         char probe[320];
+        snprintf(probe, sizeof(probe), "%s/scenes/bar_world.dscene", candidates[i]);
+        if (file_exists(probe)) {
+            snprintf(g_data_dir, sizeof(g_data_dir), "%s", candidates[i]);
+            return;
+        }
         snprintf(probe, sizeof(probe), "%s/movies/T_PRERENDER_TITLE.mp4", candidates[i]);
         if (file_exists(probe)) {
             snprintf(g_data_dir, sizeof(g_data_dir), "%s", candidates[i]);
@@ -75,42 +65,14 @@ static void resolve_data_dir(const char *argv0) {
     }
 }
 
-static void trigger_popup(DgsFxState *fx, const char *text, DgsColor color, float shake_amp, DgsColor flash) {
-    snprintf(fx->popup_text, sizeof(fx->popup_text), "%s", text);
-    fx->popup_color = color;
-    fx->popup_time = 1.25f;
-    if (shake_amp > 0.0f) {
-        fx->shake_time = 0.28f;
-        fx->shake_amp = shake_amp;
-    }
-    if (flash.a > 0) {
-        fx->flash_color = flash;
-        fx->flash_alpha = 0.65f;
-    }
-}
-
-static bool play_clip(DgsVideoPlayer *vp, DgsRng *rng, DgsClipEvent ev, float femme_ratio, bool loop, DgsFxState *fx) {
+static bool play_clip(DgsVideoPlayer *vp, DgsRng *rng, DgsClipEvent ev, float femme_ratio, bool loop) {
     if (!vp) return false;
     const char *fn = dgs_clip_filename(ev, femme_ratio, rng);
     if (!fn) return false;
     char path[512];
     snprintf(path, sizeof(path), "%s/movies/%s", g_data_dir, fn);
-    if (!file_exists(path)) {
-        char msg[384];
-        snprintf(msg, sizeof(msg), "MISSING: %s", fn);
-        log_diag(msg);
-        return false;
-    }
-    bool ok = dgs_video_open(vp, path, loop);
-    if (!ok) {
-        char msg[384];
-        snprintf(msg, sizeof(msg), "FFMPEG ERR (%s): %s", fn, dgs_video_last_error(vp));
-        log_diag(msg);
-    } else {
-        g_debug_banner[0] = '\0';
-        if (fx) fx->dip_alpha = 0.50f;
-    }
-    return ok;
+    if (!file_exists(path)) return false;
+    return dgs_video_open(vp, path, loop);
 }
 
 static DgsClipEvent pick_standby(float femme_ratio) {
@@ -119,27 +81,15 @@ static DgsClipEvent pick_standby(float femme_ratio) {
     return CLIP_FEMME_STANDBY_A;
 }
 
-/* Single unified audio callback for Switch audout:
- * NEVER closes/reopens the SDL audio device mid-game! */
-static void sdl_unified_audio_callback(void *userdata, Uint8 *stream, int len) {
-    DgsAudioMixCtx *ctx = (DgsAudioMixCtx *)userdata;
-    int frames = len / (int)(sizeof(int16_t) * 2);
-    int16_t *out = (int16_t *)stream;
-    memset(out, 0, (size_t)len);
-
-    if (ctx->use_video_audio && ctx->video) {
-        int got = dgs_video_pull_audio_s16(ctx->video, out, frames);
-        if (got < frames && ctx->synth) {
-            /* Gentle silence if opening ring buffer momentarily underruns */
-            memset(out + got * 2, 0, (size_t)(frames - got) * 4u);
-        }
-    } else if (ctx->synth) {
-        dgs_audio_mix_stereo_s16(ctx->synth, out, frames);
-    }
+static float apply_deadzone(float v, float dz) {
+    if (v > -dz && v < dz) return 0.0f;
+    float sign = (v < 0.0f) ? -1.0f : 1.0f;
+    return sign * ((fabsf(v) - dz) / (1.0f - dz));
 }
 
-static uint32_t read_platform_buttons(bool *connected) {
+static uint32_t read_platform_input(bool is_explore_mode, DgsInput *in, bool *connected) {
     uint32_t mask = 0u;
+    float lx = 0.0f, ly = 0.0f, rx = 0.0f, ry = 0.0f;
 #ifdef __SWITCH__
     static PadState pad;
     static bool pad_ready = false;
@@ -151,30 +101,57 @@ static uint32_t read_platform_buttons(bool *connected) {
     padUpdate(&pad);
     u64 k = padGetButtons(&pad);
     HidAnalogStickState ls = padGetStickPos(&pad, 0);
+    HidAnalogStickState rs = padGetStickPos(&pad, 1);
     *connected = padIsConnected(&pad);
 
-    if ((k & HidNpadButton_Up)    || (k & HidNpadButton_AnyUp)    || ls.y >  16000) mask |= ACT_UP;
-    if ((k & HidNpadButton_Down)  || (k & HidNpadButton_AnyDown)  || ls.y < -16000) mask |= ACT_DOWN;
-    if ((k & HidNpadButton_Left)  || (k & HidNpadButton_AnyLeft)  || ls.x < -16000) mask |= ACT_LEFT;
-    if ((k & HidNpadButton_Right) || (k & HidNpadButton_AnyRight) || ls.x >  16000) mask |= ACT_RIGHT;
+    lx = apply_deadzone((float)ls.x / 32767.0f, 0.14f);
+    ly = apply_deadzone(-(float)ls.y / 32767.0f, 0.14f); /* up = negative SDL/forward */
+    rx = apply_deadzone((float)rs.x / 32767.0f, 0.14f);
+    ry = apply_deadzone(-(float)rs.y / 32767.0f, 0.14f);
+
+    if ((k & HidNpadButton_Up)    || (!is_explore_mode && ((k & HidNpadButton_AnyUp) || ls.y >  16000))) mask |= ACT_UP;
+    if ((k & HidNpadButton_Down)  || (!is_explore_mode && ((k & HidNpadButton_AnyDown) || ls.y < -16000))) mask |= ACT_DOWN;
+    if ((k & HidNpadButton_Left)  || (!is_explore_mode && ((k & HidNpadButton_AnyLeft) || ls.x < -16000))) mask |= ACT_LEFT;
+    if ((k & HidNpadButton_Right) || (!is_explore_mode && ((k & HidNpadButton_AnyRight) || ls.x >  16000))) mask |= ACT_RIGHT;
     if (k & HidNpadButton_A)     mask |= ACT_CONFIRM;
     if (k & HidNpadButton_B)     mask |= ACT_CANCEL;
     if (k & HidNpadButton_X)     mask |= ACT_TRICK_CHECK;
     if (k & HidNpadButton_Y)     mask |= ACT_TRICK_BLESS;
-    if (k & HidNpadButton_L)     mask |= ACT_TRICK_SWAP;
-    if (k & HidNpadButton_R)     mask |= ACT_TRICK_COOL;
+    if (k & HidNpadButton_L)     mask |= (ACT_TRICK_SWAP | ACT_L1);
+    if (k & HidNpadButton_R)     mask |= (ACT_TRICK_COOL | ACT_R1);
     if ((k & HidNpadButton_ZR) || (k & HidNpadButton_ZL)) mask |= ACT_TRICK_RULE;
     if (k & HidNpadButton_Plus)  mask |= ACT_PAUSE;
     if (k & HidNpadButton_Minus) mask |= ACT_MINUS;
+
+    static bool touch_ready = false;
+    if (!touch_ready) {
+        hidInitializeTouchScreen();
+        touch_ready = true;
+    }
+    HidTouchScreenState ts;
+    if (hidGetTouchScreenStates(&ts, 1) > 0 && ts.count > 0) {
+        int tx = (int)ts.touches[0].x;
+        int ty = (int)ts.touches[0].y;
+        dgs_input_set_touch(in, true, tx, ty);
+    } else {
+        dgs_input_set_touch(in, false, 0, 0);
+    }
+    (void)is_explore_mode;
 #else
     *connected = true;
     const Uint8 *kb = SDL_GetKeyboardState(NULL);
-    if (kb[SDL_SCANCODE_UP]    || kb[SDL_SCANCODE_W]) mask |= ACT_UP;
-    if (kb[SDL_SCANCODE_DOWN]  || kb[SDL_SCANCODE_S]) mask |= ACT_DOWN;
-    if (kb[SDL_SCANCODE_LEFT]  || kb[SDL_SCANCODE_A]) mask |= ACT_LEFT;
-    if (kb[SDL_SCANCODE_RIGHT] || kb[SDL_SCANCODE_D]) mask |= ACT_RIGHT;
-    if (kb[SDL_SCANCODE_RETURN] || kb[SDL_SCANCODE_SPACE] || kb[SDL_SCANCODE_Z]) mask |= ACT_CONFIRM;
-    if (kb[SDL_SCANCODE_ESCAPE] || kb[SDL_SCANCODE_X]) mask |= ACT_CANCEL;
+    if (kb[SDL_SCANCODE_UP] || (!is_explore_mode && kb[SDL_SCANCODE_W])) mask |= ACT_UP;
+    if (kb[SDL_SCANCODE_DOWN] || (!is_explore_mode && kb[SDL_SCANCODE_S])) mask |= ACT_DOWN;
+    if (kb[SDL_SCANCODE_LEFT] || (!is_explore_mode && kb[SDL_SCANCODE_A])) mask |= ACT_LEFT;
+    if (kb[SDL_SCANCODE_RIGHT] || (!is_explore_mode && kb[SDL_SCANCODE_D])) mask |= ACT_RIGHT;
+    if (kb[SDL_SCANCODE_W]) ly = -1.0f;
+    if (kb[SDL_SCANCODE_S]) ly =  1.0f;
+    if (kb[SDL_SCANCODE_A]) lx = -1.0f;
+    if (kb[SDL_SCANCODE_D]) lx =  1.0f;
+    if (kb[SDL_SCANCODE_Q]) rx = -1.0f;
+    if (kb[SDL_SCANCODE_E]) rx =  1.0f;
+    if (kb[SDL_SCANCODE_RETURN] || kb[SDL_SCANCODE_SPACE]) mask |= ACT_CONFIRM;
+    if (kb[SDL_SCANCODE_ESCAPE] || kb[SDL_SCANCODE_BACKSPACE]) mask |= ACT_CANCEL;
     if (kb[SDL_SCANCODE_1]) mask |= ACT_TRICK_CHECK;
     if (kb[SDL_SCANCODE_2]) mask |= ACT_TRICK_BLESS;
     if (kb[SDL_SCANCODE_3]) mask |= ACT_TRICK_SWAP;
@@ -183,403 +160,178 @@ static uint32_t read_platform_buttons(bool *connected) {
     if (kb[SDL_SCANCODE_P]) mask |= ACT_PAUSE;
     if (kb[SDL_SCANCODE_M]) mask |= ACT_MINUS;
 #endif
+    dgs_input_set_axes(in, lx, ly, rx, ry);
     return mask;
+}
+
+static DgsClipEvent map_card_clip(int card_id) {
+    switch (card_id) {
+        case CARD_CHECK:      return CLIP_PLAYER_CHECK;
+        case CARD_BLESSING:   return CLIP_PLAYER_BLESSING;
+        case CARD_SWAP:       return CLIP_PLAYER_SWAP;
+        case CARD_COOL_OFF:   return CLIP_PLAYER_COOL_OFF;
+        case CARD_RULE_SHIFT: return CLIP_PLAYER_RULE_SHIFT;
+        default:              return CLIP_PLAYER_DRINK;
+    }
 }
 
 int main(int argc, char **argv) {
     resolve_data_dir(argc > 0 ? argv[0] : NULL);
 
 #ifdef __SWITCH__
-    mkdir("sdmc:/switch", 0777);
-    mkdir(g_data_dir, 0777);
+    romfsInit();
 #endif
 
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_EVENTS) != 0) {
-        return 1;
-    }
-
-    DgsRenderer *renderer = dgs_renderer_create_sdl2(DGS_APP_NAME);
-    if (!renderer) {
-        SDL_Quit();
-        return 2;
-    }
-
-    char font_path[320];
-    snprintf(font_path, sizeof(font_path), "%s/fonts/LiberationSerif-Bold.ttf", g_data_dir);
-    bool ttf_ok = dgs_renderer_load_ttf(renderer, font_path);
-
-    char title_probe[320];
-    snprintf(title_probe, sizeof(title_probe), "%s/movies/T_PRERENDER_TITLE.mp4", g_data_dir);
-    bool has_movies = file_exists(title_probe);
-
-    DgsApp app;
-    char save_path[320];
-    char manifest_path[320];
+    char save_path[320], manifest_path[320], scene_path[320], loc_ru[320], loc_en[320];
     snprintf(save_path, sizeof(save_path), "%s/save.dat", g_data_dir);
     snprintf(manifest_path, sizeof(manifest_path), "%s/manifest.json", g_data_dir);
+    snprintf(scene_path, sizeof(scene_path), "%s/scenes/bar_world.dscene", g_data_dir);
+    snprintf(loc_ru, sizeof(loc_ru), "%s/loc/ru.tsv", g_data_dir);
+    snprintf(loc_en, sizeof(loc_en), "%s/loc/en.tsv", g_data_dir);
 
-    uint32_t seed = (uint32_t)SDL_GetPerformanceCounter() ^ 0x51F3A9C7u;
-    dgs_app_init(&app, save_path, manifest_path, seed);
+    DgsApp app;
+    dgs_app_init(&app, save_path, manifest_path, 0x51A7BEEFu);
 
-    DgsFxState fx;
-    memset(&fx, 0, sizeof(fx));
+    (void)dgs_dscene_load(scene_path, &app.world);
 
-    /* Open ONE single SDL audio device for the entire lifetime of the app! */
-    DgsAudioMixCtx mix_ctx;
-    memset(&mix_ctx, 0, sizeof(mix_ctx));
-    mix_ctx.synth = &app.audio;
-    mix_ctx.use_video_audio = false;
+    DgsLocBank loc;
+    dgs_loc_init(&loc);
+    (void)dgs_loc_load_tsv(&loc, LANG_RU, loc_ru);
+    (void)dgs_loc_load_tsv(&loc, LANG_EN, loc_en);
 
-    SDL_AudioSpec want, have;
-    SDL_zero(want);
-    want.freq = DGS_AUDIO_SAMPLE_RATE;
-    want.format = AUDIO_S16SYS;
-    want.channels = 2;
-    want.samples = 1024;
-    want.callback = sdl_unified_audio_callback;
-    want.userdata = &mix_ctx;
-    SDL_AudioDeviceID audio_dev = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
-    if (audio_dev != 0) {
-        SDL_PauseAudioDevice(audio_dev, 0);
+    DgsRenderer3D *r3d = dgs_r3d_create("Drunken Goddess Switch", g_data_dir);
+    if (!r3d) return 1;
+
+    static const char *font_candidates[] = {
+        "fonts/LiberationSerif-Bold.ttf",
+        "fonts/DejaVuSans.ttf",
+        "fonts/font.ttf"
+    };
+    for (int i = 0; i < 3; i++) {
+        char fp[320];
+        snprintf(fp, sizeof(fp), "%s/%s", g_data_dir, font_candidates[i]);
+        if (dgs_r3d_load_ttf(r3d, fp)) break;
     }
 
-    DgsVideoPlayer *vp = has_movies ? dgs_video_create(dgs_renderer_get_sdl(renderer), audio_dev) : NULL;
-    mix_ctx.video = vp;
+    (void)dgs_r3d_load_scene(r3d, &app.world, g_data_dir);
 
-    bool playing_opening = false;
-    bool one_shot_active = false;
-    float one_shot_elapsed = 0.0f;
-    bool queued_standby_on_finish = true;
+    DgsOggAudio *oa = dgs_ogg_audio_create(g_data_dir);
+    DgsVideoPlayer *vp = dgs_video_create(NULL, 0);
 
-    {
-        char boot_msg[384];
-        snprintf(boot_msg, sizeof(boot_msg), "BOOT v%s dir=%s movies=%d ttf=%d adev=%u",
-                 DGS_APP_VERSION, g_data_dir, has_movies ? 1 : 0, ttf_ok ? 1 : 0, (unsigned)audio_dev);
-        log_diag(boot_msg);
-        if (!has_movies) {
-            snprintf(g_debug_banner, sizeof(g_debug_banner), "NO MOVIES: put movies/ in %s/", g_data_dir);
-        } else if (audio_dev == 0) {
-            snprintf(g_debug_banner, sizeof(g_debug_banner), "AUDIO ERR: %s", SDL_GetError());
-        } else {
-            g_debug_banner[0] = '\0';
-        }
-    }
+    DgsInput in;
+    dgs_input_init(&in);
 
-    if (vp) {
-        dgs_video_set_volume(vp, app.game.save.settings.bgm_volume, app.game.save.settings.muted);
-        if (play_clip(vp, &app.game.rng, CLIP_OPENING_EN, 0.0f, false, &fx)) {
-            playing_opening = true;
-            mix_ctx.use_video_audio = true;
-            dgs_app_transition(&app, APP_STATE_MAIN_MENU);
-        } else {
-            mix_ctx.use_video_audio = false;
-            (void)play_clip(vp, &app.game.rng, CLIP_TITLE_LOOP, 0.0f, true, &fx);
-        }
-    }
+    AppState prev_state = APP_STATE_ERROR;
+    TurnAnimPhase prev_phase = TURN_ANIM_IDLE;
+    uint32_t prev_sfx_count = app.audio.sfx_trigger_count;
+    Uint64 last_ticks = SDL_GetPerformanceCounter();
+    const double freq = (double)SDL_GetPerformanceFrequency();
 
-    DgsInput input;
-    dgs_input_init(&input);
-
-    AppState last_state = app.state;
-    RuleId last_rule = app.game.active_rule;
-    int last_round = app.game.round_number;
-    int last_check = app.game.card_charges[CARD_CHECK];
-    int last_bless = app.game.card_charges[CARD_BLESSING];
-    int last_swap  = app.game.card_charges[CARD_SWAP];
-    int last_cool  = app.game.card_charges[CARD_COOL_OFF];
-    int last_coins = app.game.save.coins;
-    int last_souls = app.game.save.silver_souls + app.game.save.golden_souls + app.game.save.cursed_souls;
-    int last_paint = app.game.save.painting_progress;
-    int last_p_intox = app.game.player_intox;
-    int last_f_intox = app.game.femme_intox;
-
-    Uint64 prev_ticks = SDL_GetPerformanceCounter();
-    double freq = (double)SDL_GetPerformanceFrequency();
     bool running = true;
-
-#ifdef __SWITCH__
-    while (running && appletMainLoop() && !app.should_exit) {
-#else
     while (running && !app.should_exit) {
-#endif
         SDL_Event ev;
-        bool touch_event_down = input.touch_down;
-        int tx = input.touch_x;
-        int ty = input.touch_y;
-
         while (SDL_PollEvent(&ev)) {
-            if (ev.type == SDL_QUIT) {
-                running = false;
-            } else if (ev.type == SDL_FINGERDOWN) {
-                touch_event_down = true;
-                tx = (int)(ev.tfinger.x * (float)DGS_LOGICAL_W);
-                ty = (int)(ev.tfinger.y * (float)DGS_LOGICAL_H);
-            } else if (ev.type == SDL_FINGERUP) {
-                touch_event_down = false;
-            }
+            if (ev.type == SDL_QUIT) running = false;
         }
 
         bool connected = true;
-        uint32_t held = read_platform_buttons(&connected);
-        dgs_input_begin_frame(&input, held, connected);
-        dgs_input_set_touch(&input, touch_event_down, tx, ty);
+        uint32_t raw_btns = read_platform_input(app.state == APP_STATE_BAR_HUB, &in, &connected);
+        dgs_input_begin_frame(&in, raw_btns, connected);
 
         Uint64 now = SDL_GetPerformanceCounter();
-        float dt = (float)((double)(now - prev_ticks) / (freq > 0.0 ? freq : 1.0));
-        prev_ticks = now;
-        if (dt > 0.1f) dt = 0.1f;
+        float dt = (float)((double)(now - last_ticks) / freq);
+        last_ticks = now;
+        if (dt <= 0.0f || dt > 0.1f) dt = 0.016f;
 
-        if (fx.dip_alpha > 0.0f)   { fx.dip_alpha -= dt * 3.0f;   if (fx.dip_alpha < 0.0f) fx.dip_alpha = 0.0f; }
-        if (fx.flash_alpha > 0.0f) { fx.flash_alpha -= dt * 2.6f; if (fx.flash_alpha < 0.0f) fx.flash_alpha = 0.0f; }
-        if (fx.shake_time > 0.0f)  { fx.shake_time -= dt;         if (fx.shake_time < 0.0f) fx.shake_time = 0.0f; }
-        if (fx.popup_time > 0.0f)  { fx.popup_time -= dt;         if (fx.popup_time < 0.0f) fx.popup_time = 0.0f; }
+        dgs_app_update(&app, &in, dt);
 
-        if (playing_opening && vp) {
-            if (dgs_input_pressed(&input, ACT_CONFIRM) ||
-                dgs_input_pressed(&input, ACT_CANCEL) ||
-                dgs_input_pressed(&input, ACT_PAUSE) ||
-                dgs_video_has_finished(vp)) {
-                playing_opening = false;
-                /* Switch the SAME already-open SDL audio device seamlessly to tavern synth! */
-                if (audio_dev != 0) SDL_LockAudioDevice(audio_dev);
-                mix_ctx.use_video_audio = false;
-                dgs_audio_set_settings(&app.audio, app.game.save.settings.bgm_volume,
-                                       app.game.save.settings.sfx_volume, app.game.save.settings.muted);
-                dgs_audio_set_paused(&app.audio, false);
-                if (audio_dev != 0) SDL_UnlockAudioDevice(audio_dev);
-                (void)play_clip(vp, &app.game.rng, CLIP_TITLE_LOOP, 0.0f, true, &fx);
-            } else {
-                dgs_video_set_volume(vp, app.game.save.settings.bgm_volume, app.game.save.settings.muted);
-                dgs_video_update(vp, dt);
-            }
-            const char *verr = dgs_video_last_error(vp);
-            if (verr && verr[0]) snprintf(g_debug_banner, sizeof(g_debug_banner), "%s", verr);
-            dgs_renderer_begin(renderer, dgs_rgba(6, 2, 6, 255));
-            dgs_video_render(vp, dgs_renderer_get_sdl(renderer));
-            dgs_ui_render(renderer, &app, &fx, dgs_video_has_frame(vp), true);
-            if (g_debug_banner[0]) {
-                dgs_renderer_rect_fill(renderer, 16, 16, 1248, 34, dgs_rgba(120, 18, 28, 225));
-                dgs_renderer_text(renderer, 28, 22, 1, dgs_rgba(255, 240, 200, 255), g_debug_banner);
-            }
-            dgs_renderer_end(renderer);
-            continue;
+        /* Audio synchronization (Real .ogg BGM + SFX + Voice) */
+        if (app.audio.sfx_trigger_count != prev_sfx_count) {
+            prev_sfx_count = app.audio.sfx_trigger_count;
+            dgs_ogg_audio_play_sfx(oa, app.audio.active_sfx);
         }
+        dgs_ogg_audio_apply_settings(oa,
+                                     app.game.save.settings.bgm_volume,
+                                     app.game.save.settings.sfx_volume,
+                                     app.game.save.settings.muted,
+                                     app.state == APP_STATE_PAUSE);
+        dgs_ogg_audio_set_bgm_state(oa, app.state, app.game.save.story_level,
+                                    app.audio.intox_tension, app.game.last_outcome);
 
-        /* Let EVERY player & Femme animation play in FULL (max clip is 5.97s -> safety cap 10.0s!)
-         * Also allow A/B tap after 0.45s to skip a long animation if desired. */
-        if (one_shot_active) {
-            one_shot_elapsed += dt;
-            bool skip_req = (one_shot_elapsed > 0.45f) &&
-                            (dgs_input_pressed(&input, ACT_CONFIRM) || dgs_input_pressed(&input, ACT_CANCEL));
-            if (vp && !dgs_video_has_finished(vp) && !skip_req && one_shot_elapsed < 10.0f) {
-                app.femme_turn_timer = 0.0f;
-            } else if (skip_req && vp && app.state == APP_STATE_GAMEPLAY) {
-                float fr = app.game.femme_limit > 0
-                    ? (float)app.game.femme_intox / (float)app.game.femme_limit : 0.0f;
-                one_shot_active = false;
-                one_shot_elapsed = 0.0f;
-                (void)play_clip(vp, &app.game.rng, pick_standby(fr), fr, true, &fx);
-            }
-        } else {
-            one_shot_elapsed = 0.0f;
-        }
+        float f_ratio = (float)app.game.femme_intox /
+                        (float)(app.game.femme_limit > 0 ? app.game.femme_limit : 100);
 
-        if (audio_dev != 0) SDL_LockAudioDevice(audio_dev);
-        dgs_app_update(&app, &input, dt);
-        if (audio_dev != 0) SDL_UnlockAudioDevice(audio_dev);
-
-        if (vp) {
-            dgs_video_set_paused(vp, app.state == APP_STATE_PAUSE);
-            float f_ratio = app.game.femme_limit > 0
-                ? (float)app.game.femme_intox / (float)app.game.femme_limit
-                : 0.0f;
-
-            if (app.state != last_state) {
-                one_shot_active = false;
-                one_shot_elapsed = 0.0f;
-                queued_standby_on_finish = true;
-                if (app.state == APP_STATE_MAIN_MENU || app.state == APP_STATE_SETTINGS) {
-                    (void)play_clip(vp, &app.game.rng, CLIP_TITLE_LOOP, 0.0f, true, &fx);
-                } else if (app.state == APP_STATE_BAR_HUB) {
-                    (void)play_clip(vp, &app.game.rng, CLIP_HUB_CORRIDOR, 0.0f, true, &fx);
-                } else if (app.state == APP_STATE_GAMEPLAY) {
-                    if (last_state == APP_STATE_MAIN_MENU || last_state == APP_STATE_BAR_HUB || last_state == APP_STATE_RESULT) {
-                        one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_CHEERS, f_ratio, false, &fx);
-                        if (!one_shot_active) (void)play_clip(vp, &app.game.rng, pick_standby(f_ratio), f_ratio, true, &fx);
-                    }
-                } else if (app.state == APP_STATE_RESULT) {
-                    if (app.game.last_outcome == ROUND_OUTCOME_PLAYER_OVERKILL) {
-                        one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_PUKE, f_ratio, false, &fx);
-                        trigger_popup(&fx, "OVERKILL!", dgs_rgba(255, 214, 92, 255), 10.0f, dgs_rgba(255, 190, 60, 120));
-                    } else if (app.game.last_outcome == ROUND_OUTCOME_PLAYER_WIN) {
-                        one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_RESULT, f_ratio, false, &fx);
-                        trigger_popup(&fx, app.game.save.settings.language == LANG_RU ? "ПОБЕДА!" : "VICTORY!",
-                                      dgs_rgba(255, 224, 112, 255), 5.0f, dgs_rgba(255, 210, 90, 90));
-                    } else {
-                        one_shot_active = play_clip(vp, &app.game.rng, CLIP_LOSS_TOILET_STAIRS, f_ratio, false, &fx);
-                        trigger_popup(&fx, app.game.save.settings.language == LANG_RU ? "-1 СВЕЧА" : "-1 CANDLE",
-                                      dgs_rgba(255, 92, 102, 255), 9.0f, dgs_rgba(200, 16, 32, 140));
-                    }
-                } else if (app.state == APP_STATE_ENDING) {
-                    EndingId e = app.game.triggered_ending;
-                    DgsClipEvent ev_clip = CLIP_ENDING_SPECIAL_ART;
-                    if (e == ENDING_PERDITION || e == ENDING_COCYTUS || e == ENDING_DARLING_DIED)
-                        ev_clip = CLIP_LOSS_DEATH;
-                    else if (e == ENDING_SELF_POLLUTION || e == ENDING_PANDORAS_BOX)
-                        ev_clip = CLIP_ENDING_PUNISHMENT;
-                    else if (e == ENDING_LUSSURIA || e == ENDING_HELL_WITHIN)
-                        ev_clip = CLIP_ENDING_CRIME;
-                    else if (e == ENDING_RIVEDER_LE_STELLE || e == ENDING_GODDESS_REGAINED || e == ENDING_PARADISE_LOST)
-                        ev_clip = CLIP_ENDING_DOOR;
-                    one_shot_active = play_clip(vp, &app.game.rng, ev_clip, f_ratio, false, &fx);
-                    queued_standby_on_finish = false;
-                    trigger_popup(&fx, dgs_ending_kind(e, app.game.save.settings.language),
-                                  dgs_rgba(255, 218, 120, 255), 7.0f, dgs_rgba(255, 200, 100, 100));
-                }
-                last_state = app.state;
-            } else if (app.state == APP_STATE_GAMEPLAY) {
-                char pbuf[64];
-                if (app.game.round_number != last_round) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_SHUFFLE, f_ratio, false, &fx);
-                    one_shot_elapsed = 0.0f;
-                } else if (app.game.active_rule != last_rule && app.game.save.coins < last_coins) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_RULE_SHIFT, f_ratio, false, &fx);
-                    one_shot_elapsed = 0.0f;
-                    trigger_popup(&fx, app.game.save.settings.language == LANG_RU ? "СМЕНА ПРАВИЛ!" : "RULE SHIFT!",
-                                  dgs_rgba(255, 212, 98, 255), 5.0f, dgs_rgba(255, 190, 60, 80));
-                } else if (app.game.active_rule != last_rule) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_RULE_CUTIN, f_ratio, false, &fx);
-                    one_shot_elapsed = 0.0f;
-                    trigger_popup(&fx, dgs_rule_name(app.game.active_rule, app.game.save.settings.language),
-                                  dgs_rgba(255, 110, 130, 255), 6.0f, dgs_rgba(200, 20, 48, 90));
-                } else if (app.game.card_charges[CARD_CHECK] < last_check) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_CHECK, f_ratio, false, &fx);
-                    one_shot_elapsed = 0.0f;
-                    snprintf(pbuf, sizeof(pbuf), "CHECK: %d%%", app.game.glasses[app.game.selected_glass].abv);
-                    trigger_popup(&fx, pbuf, dgs_rgba(120, 220, 255, 255), 0.0f, dgs_rgba(80, 180, 255, 65));
-                } else if (app.game.card_charges[CARD_BLESSING] < last_bless) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_BLESSING, f_ratio, false, &fx);
-                    one_shot_elapsed = 0.0f;
-                    trigger_popup(&fx, app.game.save.settings.language == LANG_RU ? "БЛАГОСЛОВЕНИЕ x2!" : "BLESSING x2!",
-                                  dgs_rgba(255, 220, 90, 255), 5.0f, dgs_rgba(255, 200, 40, 100));
-                } else if (app.game.card_charges[CARD_SWAP] < last_swap) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_SWAP, f_ratio, false, &fx);
-                    one_shot_elapsed = 0.0f;
-                    trigger_popup(&fx, app.game.save.settings.language == LANG_RU ? "ОБМЕН ХОДА!" : "TURN SWAPPED!",
-                                  dgs_rgba(220, 185, 255, 255), 3.0f, dgs_rgba(160, 80, 255, 70));
-                } else if (app.game.card_charges[CARD_COOL_OFF] < last_cool) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_COOL_OFF, f_ratio, false, &fx);
-                    one_shot_elapsed = 0.0f;
-                    trigger_popup(&fx, "-20%", dgs_rgba(110, 232, 255, 255), 2.5f, dgs_rgba(70, 200, 255, 85));
-                } else if (app.game.femme_intox > last_f_intox) {
-                    int delta = app.game.femme_intox - last_f_intox;
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_FEMME_DRINK, f_ratio, false, &fx);
-                    one_shot_elapsed = 0.0f;
-                    snprintf(pbuf, sizeof(pbuf), "FEMME +%d%%", delta);
-                    trigger_popup(&fx, pbuf, dgs_rgba(255, 130, 175, 255), delta >= 40 ? 6.0f : 2.0f,
-                                  dgs_rgba(220, 40, 120, delta >= 40 ? 95 : 40));
-                } else if (app.game.player_intox > last_p_intox) {
-                    int delta = app.game.player_intox - last_p_intox;
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_DRINK, f_ratio, false, &fx);
-                    one_shot_elapsed = 0.0f;
-                    snprintf(pbuf, sizeof(pbuf), "+%d%%", delta);
-                    trigger_popup(&fx, pbuf, dgs_rgba(255, 96, 96, 255), delta >= 40 ? 8.0f : 3.0f,
-                                  dgs_rgba(200, 18, 30, delta >= 40 ? 120 : 50));
-                } else if (one_shot_active && dgs_video_has_finished(vp)) {
-                    one_shot_active = false;
-                    one_shot_elapsed = 0.0f;
-                    (void)play_clip(vp, &app.game.rng, pick_standby(f_ratio), f_ratio, true, &fx);
-                }
-            } else if (app.state == APP_STATE_RESULT) {
-                if (one_shot_active && dgs_video_has_finished(vp)) {
-                    one_shot_active = false;
-                    one_shot_elapsed = 0.0f;
-                    (void)play_clip(vp, &app.game.rng, pick_standby(f_ratio), f_ratio, true, &fx);
-                }
-            } else if (app.state == APP_STATE_ENDING) {
-                if (one_shot_active && dgs_video_has_finished(vp)) {
-                    one_shot_active = false;
-                    one_shot_elapsed = 0.0f;
-                    (void)play_clip(vp, &app.game.rng,
-                                    queued_standby_on_finish ? pick_standby(f_ratio) : CLIP_HUB_CORRIDOR,
-                                    f_ratio, true, &fx);
-                }
+        /* State-change clip & voice triggers */
+        if (app.state != prev_state) {
+            prev_state = app.state;
+            prev_phase = app.turn_phase;
+            if (app.state == APP_STATE_BOOT) {
+                play_clip(vp, &app.game.rng, CLIP_OPENING_EN, 0.0f, false);
+            } else if (app.state == APP_STATE_MAIN_MENU) {
+                play_clip(vp, &app.game.rng, CLIP_FEMME_STANDBY_A, 0.0f, true);
             } else if (app.state == APP_STATE_BAR_HUB) {
-                int souls_now = app.game.save.silver_souls + app.game.save.golden_souls + app.game.save.cursed_souls;
-                if (souls_now > last_souls) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_BUY_SOUL, f_ratio, false, &fx);
-                    one_shot_elapsed = 0.0f;
-                } else if (app.game.save.painting_progress != last_paint) {
-                    one_shot_active = play_clip(vp, &app.game.rng, CLIP_PLAYER_PAINTING, f_ratio, false, &fx);
-                    one_shot_elapsed = 0.0f;
-                } else if (one_shot_active && dgs_video_has_finished(vp)) {
-                    one_shot_active = false;
-                    one_shot_elapsed = 0.0f;
-                    (void)play_clip(vp, &app.game.rng, CLIP_HUB_CORRIDOR, 0.0f, true, &fx);
+                play_clip(vp, &app.game.rng, pick_standby(f_ratio), f_ratio, true);
+                dgs_ogg_audio_play_voice(oa, VO_BAR_GREET, app.game.save.story_level, &app.game.rng);
+            } else if (app.state == APP_STATE_GAMEPLAY) {
+                play_clip(vp, &app.game.rng, pick_standby(f_ratio), f_ratio, true);
+                dgs_ogg_audio_play_voice(oa, VO_ROUND_START, app.game.save.story_level, &app.game.rng);
+            } else if (app.state == APP_STATE_ENDING) {
+                if (app.game.triggered_ending == ENDING_PERDITION || app.game.triggered_ending == ENDING_LUSSURIA) {
+                    play_clip(vp, &app.game.rng, CLIP_ENDING_PUNISHMENT, 1.0f, false);
+                } else if (app.game.triggered_ending == ENDING_SELF_POLLUTION || app.game.triggered_ending == ENDING_PANDORAS_BOX) {
+                    play_clip(vp, &app.game.rng, CLIP_ENDING_CRIME, 1.0f, false);
+                } else {
+                    play_clip(vp, &app.game.rng, CLIP_ENDING_DOOR, 1.0f, false);
                 }
             }
-
-            last_rule = app.game.active_rule;
-            last_round = app.game.round_number;
-            last_check = app.game.card_charges[CARD_CHECK];
-            last_bless = app.game.card_charges[CARD_BLESSING];
-            last_swap  = app.game.card_charges[CARD_SWAP];
-            last_cool  = app.game.card_charges[CARD_COOL_OFF];
-            last_coins = app.game.save.coins;
-            last_souls = app.game.save.silver_souls + app.game.save.golden_souls + app.game.save.cursed_souls;
-            last_paint = app.game.save.painting_progress;
-            last_p_intox = app.game.player_intox;
-            last_f_intox = app.game.femme_intox;
-
-            dgs_video_update(vp, dt);
-            const char *verr = dgs_video_last_error(vp);
-            if (verr && verr[0]) snprintf(g_debug_banner, sizeof(g_debug_banner), "%s", verr);
         }
 
-        dgs_renderer_begin(renderer, dgs_rgba(8, 3, 8, 255));
-
-        SDL_Rect shake_vp = {0, 0, DGS_LOGICAL_W, DGS_LOGICAL_H};
-        if (fx.shake_time > 0.0f) {
-            float sx = sinf(app.state_time * 75.0f) * fx.shake_amp * (fx.shake_time / 0.28f);
-            float sy = cosf(app.state_time * 63.0f) * fx.shake_amp * (fx.shake_time / 0.28f);
-            shake_vp.x = (int)sx;
-            shake_vp.y = (int)sy;
-            SDL_RenderSetViewport(dgs_renderer_get_sdl(renderer), &shake_vp);
+        /* Sequential TurnAnimPhase clip & voice triggers (zero overlap!) */
+        if (app.state == APP_STATE_GAMEPLAY && app.turn_phase != prev_phase) {
+            prev_phase = app.turn_phase;
+            if (app.turn_phase == TURN_ANIM_PLAYER) {
+                if (app.last_card_used >= 0) {
+                    play_clip(vp, &app.game.rng, map_card_clip(app.last_card_used), f_ratio, false);
+                } else {
+                    play_clip(vp, &app.game.rng, CLIP_FEMME_SUGGEST, f_ratio, false);
+                }
+            } else if (app.turn_phase == TURN_ANIM_FEMME) {
+                play_clip(vp, &app.game.rng, CLIP_FEMME_DRINK, f_ratio, false);
+                dgs_ogg_audio_play_voice(oa,
+                    (app.game.last_abv_drunk >= 40) ? VO_FEMME_DRINK_HIGH : VO_FEMME_CHEERS,
+                    app.game.save.story_level, &app.game.rng);
+            } else if (app.turn_phase == TURN_ANIM_OUTCOME) {
+                bool won = (app.game.last_outcome == ROUND_OUTCOME_PLAYER_WIN ||
+                            app.game.last_outcome == ROUND_OUTCOME_PLAYER_OVERKILL);
+                play_clip(vp, &app.game.rng, won ? CLIP_FEMME_PUKE : CLIP_FEMME_WIN, f_ratio, false);
+                dgs_ogg_audio_play_voice(oa, won ? VO_FEMME_PUKE : VO_FEMME_WIN,
+                                         app.game.save.story_level, &app.game.rng);
+            } else if (app.turn_phase == TURN_ANIM_IDLE) {
+                play_clip(vp, &app.game.rng, pick_standby(f_ratio), f_ratio, true);
+            }
         }
 
-        if (vp && dgs_video_has_frame(vp)) {
-            dgs_video_render(vp, dgs_renderer_get_sdl(renderer));
-        }
-        dgs_ui_render(renderer, &app, &fx, vp && dgs_video_has_frame(vp), false);
-
-        if (fx.shake_time > 0.0f) {
-            SDL_RenderSetViewport(dgs_renderer_get_sdl(renderer), NULL);
+        /* Keep Femme smoothly idling if a one-shot clip ended mid-round */
+        if (app.state == APP_STATE_GAMEPLAY && app.turn_phase == TURN_ANIM_IDLE &&
+            vp && dgs_video_has_finished(vp)) {
+            play_clip(vp, &app.game.rng, pick_standby(f_ratio), f_ratio, true);
         }
 
-        if (g_debug_banner[0]) {
-            dgs_renderer_rect_fill(renderer, 16, 16, 1248, 34, dgs_rgba(120, 18, 28, 225));
-            dgs_renderer_text(renderer, 28, 22, 1, dgs_rgba(255, 240, 200, 255), g_debug_banner);
-        }
-        {
-            char stat_line[384];
-            snprintf(stat_line, sizeof(stat_line), "v%s | adev=%u | fr=%u | %s",
-                     DGS_APP_VERSION, (unsigned)audio_dev,
-                     vp ? dgs_video_frames_decoded(vp) : 0u,
-                     mix_ctx.use_video_audio ? "OP-AAC" : "SYNTH");
-            dgs_renderer_text(renderer, 16, 690, 1, dgs_rgba(220, 210, 195, 200), stat_line);
-        }
-        dgs_renderer_end(renderer);
+        dgs_video_set_paused(vp, app.state == APP_STATE_PAUSE);
+        dgs_video_update(vp, dt);
+
+        dgs_ui3d_render(&app, r3d, vp, &loc);
     }
 
     dgs_app_save_now(&app);
-    if (audio_dev != 0) {
-        SDL_LockAudioDevice(audio_dev);
-        mix_ctx.video = NULL;
-        SDL_UnlockAudioDevice(audio_dev);
-    }
-    if (vp) dgs_video_destroy(vp);
-    if (audio_dev != 0) SDL_CloseAudioDevice(audio_dev);
-    dgs_renderer_destroy(renderer);
+    dgs_video_destroy(vp);
+    dgs_ogg_audio_destroy(oa);
+    dgs_dscene_free(&app.world);
+    dgs_loc_free(&loc);
+    dgs_r3d_destroy(r3d);
+#ifdef __SWITCH__
+    romfsExit();
+#endif
     SDL_Quit();
     return 0;
 }

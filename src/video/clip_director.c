@@ -72,8 +72,8 @@ const char *dgs_clip_filename(DgsClipEvent ev, float femme_ratio, DgsRng *rng) {
             return "T_FAM_RESULT_A_TYPEA_02.mp4";
         case CLIP_FEMME_WIN:         return "T_FAM_WIN_A_TYPEB.mp4";
 
-        case CLIP_PLAYER_CHECK:      return "T_PLAYER_COINTOSS_A_01.mp4";
-        case CLIP_PLAYER_BLESSING:   return "T_PLAYER_DOPING_A.mp4";
+        case CLIP_PLAYER_CHECK:      return "T_PLAYER_LIGHTER_A.mp4";
+        case CLIP_PLAYER_BLESSING:   return "T_PLAYER_PRAY_A.mp4";
         case CLIP_PLAYER_SWAP:       return "T_PLAYER_RESETSHOT_A.mp4";
         case CLIP_PLAYER_COOL_OFF:   return "T_PLAYER_ICEPICK_A.mp4";
         case CLIP_PLAYER_RULE_SHIFT: return "T_PLAYER_BELL_A.mp4";

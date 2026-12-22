@@ -6,8 +6,10 @@
 #include "../src/core/utf8.h"
 #include "../src/gameplay/game_state.h"
 #include "../src/input/input.h"
+#include "../src/resources/loc_loader.h"
 #include "../src/resources/resources.h"
 #include "../src/save/save.h"
+#include "../src/world/world_3d.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -265,6 +267,164 @@ static void test_app_state_flow_and_stress(void) {
     dgs_save_delete(save_path);
 }
 
+static void write_u16_le_test(FILE *f, uint16_t v) {
+    uint8_t b[2] = {(uint8_t)(v & 0xFFu), (uint8_t)((v >> 8) & 0xFFu)};
+    fwrite(b, 1, 2, f);
+}
+
+static void write_u32_le_test(FILE *f, uint32_t v) {
+    uint8_t b[4] = {(uint8_t)(v & 0xFFu), (uint8_t)((v >> 8) & 0xFFu),
+                    (uint8_t)((v >> 16) & 0xFFu), (uint8_t)((v >> 24) & 0xFFu)};
+    fwrite(b, 1, 4, f);
+}
+
+static void write_f32_le_test(FILE *f, float v) {
+    uint32_t u = 0;
+    memcpy(&u, &v, 4);
+    write_u32_le_test(f, u);
+}
+
+static void test_loc_loader_and_world_3d(void) {
+    const char *ru_path = "/tmp/dgs_test_ru.tsv";
+    const char *en_path = "/tmp/dgs_test_en.tsv";
+    FILE *fp = fopen(ru_path, "wb");
+    CHECK(fp != NULL, "create temp ru.tsv");
+    if (fp) {
+        fputs("UI_Drink\tВыпить\\nбокал\nUI_Title\tПьяная богиня\n", fp);
+        fclose(fp);
+    }
+    fp = fopen(en_path, "wb");
+    CHECK(fp != NULL, "create temp en.tsv");
+    if (fp) {
+        fputs("UI_OnlyEn\tEnglish fallback\nUI_Drink\tDrink\\nGlass\n", fp);
+        fclose(fp);
+    }
+
+    DgsLocBank loc;
+    dgs_loc_init(&loc);
+    CHECK(dgs_loc_load_tsv(&loc, LANG_RU, ru_path), "load ru.tsv");
+    CHECK(dgs_loc_load_tsv(&loc, LANG_EN, en_path), "load en.tsv");
+    CHECK(strcmp(dgs_loc_get(&loc, LANG_RU, "UI_Drink", ""), "Выпить\nбокал") == 0, "loc unescapes newline RU");
+    CHECK(strcmp(dgs_loc_get(&loc, LANG_RU, "UI_OnlyEn", ""), "English fallback") == 0, "loc falls back to EN");
+    CHECK(strcmp(dgs_loc_get(&loc, LANG_EN, "UI_Missing", "DEF"), "DEF") == 0, "loc returns explicit fallback");
+    dgs_loc_free(&loc);
+    remove(ru_path);
+    remove(en_path);
+
+    const char *mesh_path = "/tmp/dgs_test_tri.dmesh";
+    fp = fopen(mesh_path, "wb");
+    CHECK(fp != NULL, "create temp dmesh");
+    if (fp) {
+        fwrite("DMSH", 1, 4, fp);
+        write_u32_le_test(fp, 1); /* version */
+        write_u32_le_test(fp, 3); /* nv */
+        write_u32_le_test(fp, 3); /* ni */
+        write_u32_le_test(fp, 1); /* ns */
+        for (int i = 0; i < 3; i++) write_f32_le_test(fp, 0.0f);
+        for (int i = 0; i < 3; i++) write_f32_le_test(fp, 1.0f);
+        for (int v = 0; v < 3; v++) {
+            float pos[8] = {(float)(v == 1), (float)(v == 2), 0.0f, 0.0f, 0.0f, 1.0f, (float)v, 0.0f};
+            for (int k = 0; k < 8; k++) write_f32_le_test(fp, pos[k]);
+        }
+        for (uint32_t i = 0; i < 3; i++) write_u32_le_test(fp, i);
+        write_u32_le_test(fp, 0);
+        write_u32_le_test(fp, 3);
+        char tex[64] = "T_Wood";
+        fwrite(tex, 1, 64, fp);
+        for (int k = 0; k < 4; k++) write_f32_le_test(fp, 1.0f);
+        fclose(fp);
+    }
+    DgsMeshData dm;
+    CHECK(dgs_dmesh_load(mesh_path, &dm), "load valid dmesh");
+    CHECK(dm.num_vertices == 3 && dm.num_indices == 3 && dm.num_submeshes == 1, "dmesh counts match");
+    CHECK(strcmp(dm.submeshes[0].tex_name, "T_Wood") == 0, "dmesh submesh tex_name matches");
+    dgs_dmesh_free(&dm);
+    remove(mesh_path);
+
+    const char *scene_path = "/tmp/dgs_test_bar.dscene";
+    fp = fopen(scene_path, "wb");
+    CHECK(fp != NULL, "create temp dscene");
+    if (fp) {
+        fwrite("DSCN", 1, 4, fp);
+        write_u32_le_test(fp, 1); /* ver */
+        write_u32_le_test(fp, 1); /* nm */
+        write_u32_le_test(fp, 1); /* nt */
+        write_u32_le_test(fp, 1); /* ni */
+        write_u32_le_test(fp, 1); /* nl */
+        write_u32_le_test(fp, 2); /* nk */
+        char mname[64] = "Plane";
+        char tname[64] = "T_Wood";
+        fwrite(mname, 1, 64, fp);
+        fwrite(tname, 1, 64, fp);
+        /* 1 instance (88 bytes) */
+        write_u16_le_test(fp, 0);
+        write_u16_le_test(fp, 0xFFFFu);
+        uint8_t inst_pad[4] = {0, 0, 0, 0};
+        fwrite(inst_pad, 1, 4, fp);
+        for (int k = 0; k < 16; k++) write_f32_le_test(fp, (k % 5 == 0) ? 1.0f : 0.0f);
+        for (int k = 0; k < 4; k++) write_f32_le_test(fp, 1.0f);
+        /* 1 light (48 bytes) */
+        uint8_t lhdr[4] = {1, 0, 0, 0};
+        fwrite(lhdr, 1, 4, fp);
+        for (int k = 0; k < 9; k++) write_f32_le_test(fp, 1.0f);
+        write_f32_le_test(fp, 5.0f);
+        write_f32_le_test(fp, 6.0f);
+        /* 2 interactables (64 bytes each) */
+        for (int idx = 0; idx < 2; idx++) {
+            write_f32_le_test(fp, idx == 0 ? 1.0f : -6.0f);
+            write_f32_le_test(fp, 1.6f);
+            write_f32_le_test(fp, 0.0f);
+            write_u32_le_test(fp, (uint32_t)(13 + idx * 3));
+            char lbl[48] = {0};
+            snprintf(lbl, sizeof(lbl), "Spot_%d", idx);
+            fwrite(lbl, 1, 48, fp);
+        }
+        fclose(fp);
+    }
+    DgsSceneWorld sw;
+    CHECK(dgs_dscene_load(scene_path, &sw), "load valid dscene");
+    CHECK(sw.loaded && sw.num_interactables == 2 && sw.num_instances == 1, "dscene counts loaded");
+    float dist = 99.0f;
+    int near_idx = dgs_dscene_nearest_interactable(&sw, -5.5f, 1.6f, 0.0f, 2.0f, &dist);
+    CHECK(near_idx == 1 && dist < 0.6f, "dscene nearest interactable resolves closest spot");
+    dgs_dscene_free(&sw);
+    remove(scene_path);
+}
+
+static void test_sequential_turn_and_hub_explore(void) {
+    const char *save_path = "/tmp/dgs_seq_test.dat";
+    remove(save_path);
+    DgsApp app;
+    DgsInput in;
+    dgs_app_init(&app, save_path, "/tmp/no_manifest.json", 77u);
+    dgs_input_init(&in);
+    dgs_app_transition(&app, APP_STATE_GAMEPLAY);
+
+    /* Ensure player action transitions sequentially PLAYER -> FEMME/IDLE without overlap */
+    dgs_input_begin_frame(&in, ACT_CONFIRM, true);
+    dgs_app_update(&app, &in, 0.016f);
+    CHECK(app.turn_phase == TURN_ANIM_PLAYER, "drink starts TURN_ANIM_PLAYER first");
+
+    for (int i = 0; i < 16; ++i) {
+        dgs_input_begin_frame(&in, 0u, true);
+        dgs_app_update(&app, &in, 0.1f);
+        if (app.turn_phase != TURN_ANIM_PLAYER) break;
+    }
+    CHECK(app.turn_phase != TURN_ANIM_PLAYER, "TURN_ANIM_PLAYER finishes and yields to FEMME or OUTCOME/IDLE");
+
+    /* Check Bar Hub 3D stick walking */
+    dgs_app_transition(&app, APP_STATE_BAR_HUB);
+    float start_x = app.explore_pos[0];
+    float start_z = app.explore_pos[2];
+    dgs_input_begin_frame(&in, 0u, true);
+    dgs_input_set_axes(&in, 0.0f, -1.0f, 0.5f, 0.0f);
+    dgs_app_update(&app, &in, 0.25f);
+    CHECK(fabsf(app.explore_pos[0] - start_x) > 0.01f || fabsf(app.explore_pos[2] - start_z) > 0.01f,
+          "3D Bar Hub stick moves player position");
+    CHECK(fabsf(app.explore_yaw) > 0.1f, "3D Bar Hub right stick rotates camera yaw");
+    dgs_save_delete(save_path);
+}
+
 int main(void) {
     test_core_primitives();
     test_save_atomic_and_recovery();
@@ -272,6 +432,8 @@ int main(void) {
     test_gameplay_rules_and_endings();
     test_audio_engine();
     test_app_state_flow_and_stress();
+    test_loc_loader_and_world_3d();
+    test_sequential_turn_and_hub_explore();
 
     printf("TEST SUMMARY: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;

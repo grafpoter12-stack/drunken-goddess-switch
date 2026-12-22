@@ -23,6 +23,11 @@ bool dgs_video_update(DgsVideoPlayer *vp, float dt_sec);
 /* Draws current/last decoded frame to fill logical 1280x720 keeping aspect ratio. */
 void dgs_video_render(DgsVideoPlayer *vp, SDL_Renderer *sdl_renderer);
 
+/* Exposes raw YUV420p planes for GPU shader upload & chroma-keying (zero CPU RGB conversion). */
+bool dgs_video_lock_yuv(DgsVideoPlayer *vp, const uint8_t **y, const uint8_t **u, const uint8_t **v,
+                        int *w, int *h, bool *dirty);
+void dgs_video_clear_frame(DgsVideoPlayer *vp);
+
 bool dgs_video_is_playing(const DgsVideoPlayer *vp);
 bool dgs_video_has_finished(const DgsVideoPlayer *vp);
 bool dgs_video_has_frame(const DgsVideoPlayer *vp);

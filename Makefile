@@ -6,7 +6,7 @@
 TARGET      := drunken-goddess-switch
 APP_TITLE   := Drunken Goddess Switch
 APP_AUTHOR  := Clean-Room Homebrew Team
-APP_VERSION := 0.5.1-audio
+APP_VERSION := 1.0.0-3d-ue5
 
 BUILD_DIR   := build
 CORE_SRCS   := \
@@ -17,6 +17,8 @@ CORE_SRCS   := \
 	src/diagnostics/diag.c \
 	src/input/input.c \
 	src/resources/resources.c \
+	src/resources/loc_loader.c \
+	src/world/world_3d.c \
 	src/save/save.c \
 	src/audio/audio.c \
 	src/gameplay/game_state.c \
@@ -24,10 +26,11 @@ CORE_SRCS   := \
 	src/video/clip_director.c
 
 SWITCH_SRCS := $(CORE_SRCS) \
+	src/audio/audio_mixer.c \
 	src/renderer/font_8x8.c \
-	src/renderer/renderer_sdl2.c \
+	src/renderer/renderer_gles3.c \
 	src/video/video_player_ffmpeg.c \
-	src/ui/ui_screens.c \
+	src/ui/ui_screens_3d.c \
 	src/platform/switch/main_switch.c
 
 .PHONY: all switch test clean
@@ -56,8 +59,10 @@ switch:
 		-specs=$(LIBNX)/switch.specs -g \
 		-L$(PORTLIBS)/lib -L$(LIBNX)/lib \
 		-lavformat -lavcodec -ldav1d -lswresample -lswscale -lavutil \
+		-lSDL2_mixer -lvorbisidec -lmodplug -lmpg123 -lopusfile -lopus -logg \
+		-lSDL2_image -ljpeg -lwebp \
 		-lSDL2_ttf -lfreetype -lharfbuzz -lpng16 -lbz2 -lz \
-		-lSDL2 -lEGL -lglapi -ldrm_nouveau -lnx -lstdc++ -lm -lpthread \
+		-lSDL2 -lGLESv2 -lEGL -lglapi -ldrm_nouveau -lnx -lstdc++ -lm -lpthread \
 		-Wl,--gc-sections \
 		-o $(BUILD_DIR)/$(TARGET).elf
 	$(NACPTOOL) --create "$(APP_TITLE)" "$(APP_AUTHOR)" "$(APP_VERSION)" $(BUILD_DIR)/$(TARGET).nacp

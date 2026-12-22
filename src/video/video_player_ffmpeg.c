@@ -33,6 +33,14 @@ struct DgsVideoPlayer {
     uint8_t *rgba_buf;
     int rgba_stride;
     bool use_rgba_fallback;
+    uint8_t *y_buf;
+    uint8_t *u_buf;
+    uint8_t *v_buf;
+    int yuv_w;
+    int yuv_h;
+    int yuv_cap_w;
+    int yuv_cap_h;
+    bool yuv_dirty;
     uint32_t frames_decoded;
 
     int vstream_idx;
@@ -154,6 +162,9 @@ void dgs_video_destroy(DgsVideoPlayer *vp) {
     if (vp->vframe) av_frame_free(&vp->vframe);
     if (vp->aframe) av_frame_free(&vp->aframe);
     free(vp->rgba_buf);
+    free(vp->y_buf);
+    free(vp->u_buf);
+    free(vp->v_buf);
     free(vp->audio_buf);
     free(vp->ring_pcm);
     free(vp);
@@ -268,6 +279,10 @@ static bool upload_frame(DgsVideoPlayer *vp) {
     vp->frames_decoded++;
     return true;
 }
+
+static bool decode_next_video_frame(DgsVideoPlayer *vp);
+static void copy_yuv_planes(DgsVideoPlayer *vp);
+static bool upload_frame(DgsVideoPlayer *vp);
 
 bool dgs_video_open(DgsVideoPlayer *vp, const char *path, bool loop) {
     if (!vp || !path || !path[0]) return false;
@@ -392,6 +407,14 @@ bool dgs_video_open(DgsVideoPlayer *vp, const char *path, bool loop) {
     vp->finished = false;
     vp->clock_sec = 0.0;
     vp->next_frame_pts = 0.0;
+
+    /* Immediately decode frame 0 so characters NEVER disappear during transitions */
+    if (decode_next_video_frame(vp)) {
+        copy_yuv_planes(vp);
+        if (vp->sdl) (void)upload_frame(vp);
+        else vp->frames_decoded++;
+        vp->next_frame_pts = vp->frame_duration;
+    }
     return true;
 }
 
@@ -473,6 +496,42 @@ static bool decode_next_video_frame(DgsVideoPlayer *vp) {
     }
 }
 
+static void copy_yuv_planes(DgsVideoPlayer *vp) {
+    AVFrame *f = vp->vframe;
+    if (!f || f->width <= 0 || f->height <= 0) return;
+    int w = f->width & ~1;
+    int h = f->height & ~1;
+    if (w <= 0 || h <= 0) return;
+
+    if (w > vp->yuv_cap_w || h > vp->yuv_cap_h) {
+        size_t ysz = (size_t)w * (size_t)h;
+        size_t uvsz = (size_t)(w / 2) * (size_t)(h / 2);
+        free(vp->y_buf);
+        free(vp->u_buf);
+        free(vp->v_buf);
+        vp->y_buf = (uint8_t *)malloc(ysz);
+        vp->u_buf = (uint8_t *)malloc(uvsz);
+        vp->v_buf = (uint8_t *)malloc(uvsz);
+        vp->yuv_cap_w = w;
+        vp->yuv_cap_h = h;
+    }
+    if (!vp->y_buf || !vp->u_buf || !vp->v_buf) return;
+
+    if (f->format == AV_PIX_FMT_YUV420P || f->format == AV_PIX_FMT_YUVJ420P) {
+        for (int row = 0; row < h; row++) {
+            memcpy(vp->y_buf + (size_t)row * (size_t)w, f->data[0] + (size_t)row * (size_t)f->linesize[0], (size_t)w);
+        }
+        for (int row = 0; row < h / 2; row++) {
+            memcpy(vp->u_buf + (size_t)row * (size_t)(w / 2), f->data[1] + (size_t)row * (size_t)f->linesize[1], (size_t)(w / 2));
+            memcpy(vp->v_buf + (size_t)row * (size_t)(w / 2), f->data[2] + (size_t)row * (size_t)f->linesize[2], (size_t)(w / 2));
+        }
+        vp->yuv_w = w;
+        vp->yuv_h = h;
+        vp->yuv_dirty = true;
+        vp->has_frame = true;
+    }
+}
+
 bool dgs_video_update(DgsVideoPlayer *vp, float dt_sec) {
     if (!vp || !vp->playing || vp->paused || !vp->fmt_ctx) return false;
     if (dt_sec > 0.1f) dt_sec = 0.1f;
@@ -480,7 +539,9 @@ bool dgs_video_update(DgsVideoPlayer *vp, float dt_sec) {
     /* Show first frame immediately on open */
     if (vp->clock_sec == 0.0 && vp->next_frame_pts == 0.0) {
         if (decode_next_video_frame(vp)) {
-            (void)upload_frame(vp);
+            copy_yuv_planes(vp);
+            if (vp->sdl) (void)upload_frame(vp);
+            else vp->frames_decoded++;
             vp->next_frame_pts = vp->frame_duration;
             vp->clock_sec += (double)dt_sec;
             return true;
@@ -500,7 +561,9 @@ bool dgs_video_update(DgsVideoPlayer *vp, float dt_sec) {
                 vp->clock_sec = 0.0;
                 vp->next_frame_pts = 0.0;
                 if (decode_next_video_frame(vp)) {
-                    updated = upload_frame(vp);
+                    copy_yuv_planes(vp);
+                    if (vp->sdl) updated = upload_frame(vp);
+                    else { updated = true; vp->frames_decoded++; }
                     vp->next_frame_pts = vp->frame_duration;
                 }
             } else {
@@ -510,11 +573,32 @@ bool dgs_video_update(DgsVideoPlayer *vp, float dt_sec) {
             break;
         }
 
-        updated = upload_frame(vp);
+        copy_yuv_planes(vp);
+        if (vp->sdl) updated = upload_frame(vp);
+        else { updated = true; vp->frames_decoded++; }
         vp->next_frame_pts += vp->frame_duration;
     }
 
     return updated;
+}
+
+bool dgs_video_lock_yuv(DgsVideoPlayer *vp, const uint8_t **y, const uint8_t **u, const uint8_t **v,
+                        int *w, int *h, bool *dirty) {
+    if (!vp || !vp->has_frame || !vp->y_buf || vp->yuv_w <= 0 || vp->yuv_h <= 0) return false;
+    if (y) *y = vp->y_buf;
+    if (u) *u = vp->u_buf;
+    if (v) *v = vp->v_buf;
+    if (w) *w = vp->yuv_w;
+    if (h) *h = vp->yuv_h;
+    if (dirty) *dirty = vp->yuv_dirty;
+    vp->yuv_dirty = false;
+    return true;
+}
+
+void dgs_video_clear_frame(DgsVideoPlayer *vp) {
+    if (!vp) return;
+    vp->has_frame = false;
+    vp->yuv_dirty = false;
 }
 
 void dgs_video_render(DgsVideoPlayer *vp, SDL_Renderer *sdl_renderer) {
