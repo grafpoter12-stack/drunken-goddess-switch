@@ -28,6 +28,7 @@ void dgs_app_transition(DgsApp *app, AppState next) {
     app->prev_state = app->state;
     app->state = next;
     app->state_time = 0.0f;
+    app->current_clip_finished = false;
     if (next == APP_STATE_GAMEPLAY) {
         app->turn_phase = TURN_ANIM_IDLE;
         app->turn_phase_timer = 0.0f;
@@ -68,6 +69,10 @@ void dgs_app_init(DgsApp *app, const char *save_path, const char *manifest_path,
 
     dgs_diag_log(&app->diag, "boot v%s save=%d res=%s",
                  DGS_APP_VERSION, (int)sr, app->resources.mode);
+}
+
+void dgs_app_notify_clip_finished(DgsApp *app) {
+    if (app) app->current_clip_finished = true;
 }
 
 static void handle_menu(DgsApp *app, const DgsInput *in) {
@@ -208,9 +213,7 @@ static void handle_gameplay(DgsApp *app, const DgsInput *in, float dt_sec) {
         return;
     }
     if (dgs_input_pressed(in, ACT_MINUS)) {
-        app->game.save.settings.muted = !app->game.save.settings.muted;
-        dgs_audio_set_settings(&app->audio, app->game.save.settings.bgm_volume,
-                               app->game.save.settings.sfx_volume, app->game.save.settings.muted);
+        app->show_diagnostics = !app->show_diagnostics;
     }
 
     /* Update audio tension from max intoxication ratio */
@@ -218,12 +221,16 @@ static void handle_gameplay(DgsApp *app, const DgsInput *in, float dt_sec) {
     float f_ratio = (float)app->game.femme_intox / (float)(app->game.femme_limit > 0 ? app->game.femme_limit : 100);
     dgs_audio_set_tension(&app->audio, p_ratio > f_ratio ? p_ratio : f_ratio);
 
-    /* Outcome animation beat so Femme's puke/win reaction is always visible */
+    /* Outcome animation beat so Femme's puke/win reaction plays in full */
     if (app->turn_phase == TURN_ANIM_OUTCOME) {
         app->turn_phase_timer += dt_sec;
-        if (app->turn_phase_timer >= 1.85f) {
+        bool done = app->wait_for_external_clips
+            ? (app->current_clip_finished || app->turn_phase_timer >= 6.5f)
+            : (app->turn_phase_timer >= 1.85f);
+        if (done) {
             app->turn_phase = TURN_ANIM_IDLE;
             app->turn_phase_timer = 0.0f;
+            app->current_clip_finished = false;
             if (app->game.triggered_ending != ENDING_NONE) {
                 dgs_audio_trigger_sfx(&app->audio, SFX_ENDING_CHIME);
                 dgs_app_transition(app, APP_STATE_ENDING);
@@ -237,11 +244,15 @@ static void handle_gameplay(DgsApp *app, const DgsInput *in, float dt_sec) {
         return;
     }
 
-    /* Player action clip plays first; Femme waits until player animation completes! */
+    /* Player action clip plays first on foreground layer; Femme waits until player clip ends */
     if (app->turn_phase == TURN_ANIM_PLAYER) {
         app->turn_phase_timer += dt_sec;
-        if (app->turn_phase_timer >= 1.45f) {
+        bool done = app->wait_for_external_clips
+            ? (app->current_clip_finished || app->turn_phase_timer >= 7.0f)
+            : (app->turn_phase_timer >= 1.45f);
+        if (done) {
             app->turn_phase_timer = 0.0f;
+            app->current_clip_finished = false;
             if (app->game.last_outcome != ROUND_OUTCOME_NONE) {
                 app->turn_phase = TURN_ANIM_OUTCOME;
                 return;
@@ -258,11 +269,15 @@ static void handle_gameplay(DgsApp *app, const DgsInput *in, float dt_sec) {
         return;
     }
 
-    /* Femme's animation clearly plays on her 3D quad after she draws & drinks */
+    /* Femme's full drink clip plays on her 3D quad after she draws & drinks */
     if (app->turn_phase == TURN_ANIM_FEMME) {
         app->turn_phase_timer += dt_sec;
-        if (app->turn_phase_timer >= 1.65f) {
+        bool done = app->wait_for_external_clips
+            ? (app->current_clip_finished || app->turn_phase_timer >= 4.5f)
+            : (app->turn_phase_timer >= 1.65f);
+        if (done) {
             app->turn_phase_timer = 0.0f;
+            app->current_clip_finished = false;
             if (app->game.last_outcome != ROUND_OUTCOME_NONE) {
                 app->turn_phase = TURN_ANIM_OUTCOME;
             } else {
@@ -506,10 +521,21 @@ void dgs_app_update(DgsApp *app, const DgsInput *in, float dt_sec) {
 
     switch (app->state) {
         case APP_STATE_BOOT:
-            if (app->state_time >= 0.4f) dgs_app_transition(app, APP_STATE_LOADING);
+            if (app->wait_for_external_clips) {
+                if (dgs_input_pressed(in, ACT_CONFIRM) || dgs_input_pressed(in, ACT_CANCEL) ||
+                    dgs_input_pressed(in, ACT_PAUSE) || app->current_clip_finished ||
+                    app->state_time >= 42.0f) {
+                    app->current_clip_finished = false;
+                    dgs_app_transition(app, APP_STATE_LOADING);
+                }
+            } else if (app->state_time >= 0.4f) {
+                dgs_app_transition(app, APP_STATE_LOADING);
+            }
             break;
         case APP_STATE_LOADING:
-            if (app->state_time >= 0.4f) dgs_app_transition(app, APP_STATE_MAIN_MENU);
+            if (app->state_time >= (app->wait_for_external_clips ? 0.25f : 0.4f)) {
+                dgs_app_transition(app, APP_STATE_MAIN_MENU);
+            }
             break;
         case APP_STATE_MAIN_MENU:
             handle_menu(app, in);

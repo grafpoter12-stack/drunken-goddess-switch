@@ -1,3 +1,4 @@
+#include "../src/animation/animation_director.h"
 #include "../src/app/app.h"
 #include "../src/audio/audio.h"
 #include "../src/core/crc32.h"
@@ -425,6 +426,67 @@ static void test_sequential_turn_and_hub_explore(void) {
     dgs_save_delete(save_path);
 }
 
+static void test_animation_director_dual_layers(void) {
+    const char *save_path = "/tmp/dgs_anim_test.dat";
+    remove(save_path);
+    DgsApp app;
+    DgsInput in;
+    DgsAnimDirective dir;
+    dgs_app_init(&app, save_path, "/tmp/no_manifest.json", 55u);
+    dgs_input_init(&in);
+    app.wait_for_external_clips = true;
+
+    /* 1. Boot keeps opening playing until skip or finish */
+    dgs_anim_plan(&app, &dir);
+    CHECK(dir.overlay_clip == CLIP_OPENING_EN && !dir.overlay_chromakey && dir.femme_clip == -1,
+          "Boot plays fullscreen opening without Femme layer");
+    dgs_app_update(&app, &in, 1.0f);
+    CHECK(app.state == APP_STATE_BOOT, "Boot waits for opening instead of cutting at 0.4s");
+    dgs_input_begin_frame(&in, ACT_CONFIRM, true);
+    dgs_app_update(&app, &in, 0.016f);
+    CHECK(app.state == APP_STATE_LOADING, "Confirm skips Boot opening to Loading");
+    for (int i = 0; i < 6; i++) {
+        dgs_input_begin_frame(&in, 0u, true);
+        dgs_app_update(&app, &in, 0.1f);
+    }
+    CHECK(app.state == APP_STATE_MAIN_MENU, "Loading advances to MainMenu");
+
+    /* 2. MainMenu plays Title Loop, NOT Femme standby */
+    dgs_anim_plan(&app, &dir);
+    CHECK(dir.overlay_clip == CLIP_TITLE_LOOP && dir.overlay_loop && dir.femme_clip == -1,
+          "MainMenu uses original CLIP_TITLE_LOOP background");
+
+    /* 3. Gameplay Trick Card keeps Femme behind bar AND puts T_PLAYER_* on chromakey overlay */
+    dgs_input_begin_frame(&in, ACT_CONFIRM, true);
+    dgs_app_update(&app, &in, 0.016f);
+    CHECK(app.state == APP_STATE_GAMEPLAY, "Menu Confirm enters Gameplay");
+    dgs_input_begin_frame(&in, ACT_TRICK_CHECK, true);
+    dgs_app_update(&app, &in, 0.016f);
+    dgs_anim_plan(&app, &dir);
+    CHECK(dir.overlay_clip == CLIP_PLAYER_CHECK && dir.overlay_chromakey && dir.femme_clip >= 0,
+          "Player Trick uses chromakey overlay while Femme remains on 3D bar layer");
+    CHECK(dir.watch_track == ANIM_WATCH_OVERLAY, "Turn waits for overlay player clip completion");
+
+    /* Player action does NOT finish early at 1.5s when external clips drive duration */
+    for (int i = 0; i < 20; i++) {
+        dgs_input_begin_frame(&in, 0u, true);
+        dgs_app_update(&app, &in, 0.1f);
+    }
+    CHECK(app.turn_phase == TURN_ANIM_PLAYER, "Player animation not truncated at 1.45s while clip runs");
+    dgs_app_notify_clip_finished(&app);
+    dgs_input_begin_frame(&in, 0u, true);
+    dgs_app_update(&app, &in, 0.016f);
+    CHECK(app.turn_phase == TURN_ANIM_IDLE, "Card use yields cleanly back to IDLE after clip completes");
+
+    /* 4. Result state triggers Femme result clip */
+    dgs_app_transition(&app, APP_STATE_RESULT);
+    dgs_anim_plan(&app, &dir);
+    CHECK(dir.femme_clip == CLIP_FEMME_RESULT && dir.overlay_clip == -1,
+          "Result state triggers CLIP_FEMME_RESULT");
+
+    dgs_save_delete(save_path);
+}
+
 int main(void) {
     test_core_primitives();
     test_save_atomic_and_recovery();
@@ -434,6 +496,7 @@ int main(void) {
     test_app_state_flow_and_stress();
     test_loc_loader_and_world_3d();
     test_sequential_turn_and_hub_explore();
+    test_animation_director_dual_layers();
 
     printf("TEST SUMMARY: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;

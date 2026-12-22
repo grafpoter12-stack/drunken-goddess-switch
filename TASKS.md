@@ -1,46 +1,27 @@
-# TASKS — drunken-goddess-switch
+# TASKS — drunken-goddess-switch (`v2.0.0-3d-ue5`)
 
-## Stage 0 — Bootstrap
-- [x] Прочитать ТЗ и проверить доступность локальной легальной копии (BLK-001)
-- [x] Проверить ОС, инструменты, podman, Node.js, Java, devkitPro
-- [x] Создать репозиторий и структуру проекта (`drunken-goddess-switch/`)
-- [x] Загрузить `docker.io/devkitpro/devkita64` и проверить библиотеки (`libnx 4.12.0`, `SDL2 2.28.5`, `deko3d 0.5.0`)
-- [x] Собрать рабочий тестовый `.nro` (`NRO0` + `ASET`)
+## Stage 0–1 — Аудит, референсы и база UE 5.8
+- [x] `port/full-fidelity-v2` создана от `main` (`3761ed9`); зафиксирован `reports/build_identity.md`
+- [x] Инвентаризация локальной Steam-копии (`appid 4150720`, UE 5.8 `Bacchus`), экспорт `1931` JSON (включая `WB_*`), `89` GLB, `1520+` PNG, `890` Bink Audio, `85` MP4 (`BLK-001` RESOLVED)
+- [x] Изучены архитектурные решения `HolyJoey/buckshot-roulette-nx` (separation of runtime + local assets, shader warmup, diagnostics overlay) и ограничения `autorunhq/autorun` (FEX+Wine+VKD3D для UE5 непригоден как замена нативного порта без просадки/несовместимости)
 
-## Stage 1 — Исследование
-- [x] Исследовать PortHub (BLK-002 смягчён; изучены 5 реальных портов)
-- [x] Проверить документацию и `doctor --json` для `rea-agents` v7.1.0 (`reports/rea/setup.md`, `BLK-003`)
-- [x] Заполнить `reports/source_inventory.md`, `source_hashes.sha256`, `engine_identification.md`, `initial_risk_register.md`
-- [x] Подготовить `reports/porthub_architecture_review.md` и `reports/architecture_decision.md`
-- [x] Локальная инвентаризация и статический анализ оригинальных PE/PAK/UTOC/VDF (**BLK-001 RESOLVED**)
+## Stage 2 — 3D-мир и материалы
+- [x] Исправлена иерархия `AttachParent` и мировые координаты `LightComponent` в `bake_switch_world.py`
+- [x] Запечены 90 `.dmesh` (LOD `1,238,609 -> 239,690` инстансированных полигонов) + `bar_world.dscene` (`reports/ue5/world_inventory.md`, `world_asset_coverage.csv`)
+- [x] Проверен `dgs_r3d_load_scene` / warmup / GLES3 диагностика (`[-]` toggle)
 
-## Stage 2 — PoC (Switch NRO)
-- [x] Собрать ARM64 `.nro` с `libnx` + `SDL2` (графика + Joy-Con/Pro Controller + аудио + сохранения + чтение manifest)
-- [x] Проверить заголовки `NRO0`/`ASET`, размеры и SHA-256
-- [ ] Тест на эмуляторе/реальной Switch (**BLOCKED: BLK-004**)
+## Stage 3 — Оригинальный UI и Title Loop
+- [x] В `APP_STATE_MAIN_MENU` подключён оригинальный луп `CLIP_TITLE_LOOP` (`T_PRERENDER_TITLE.mp4`) вместо `CLIP_FEMME_STANDBY_A`
+- [x] В `APP_STATE_BOOT` подключён пропуск заставки `[A]/[B]/[+]` без обрезания на 0.4s
+- [x] Интерфейс `WB_Title`, `WB_MainGame`, `WB_GameMenu`, `WB_Setting`, `WB_GameOver`, `Ending` переведён на реальные текстуры UE5 (`BACCHUS_logo_mihon_EN`, `Bacchus_GUI_*`, `title03_Button_*`, `Base_Button_*`, `EXPbar_*`, `zabuton_*`, `T_CARD_I_*`)
 
-## Stage 3 — Asset Pipeline
-- [x] Реализовать `tools/asset_pipeline/inspect_and_pack.py`
-- [x] Покрыть asset pipeline автотестами (3/3 PASS)
-- [x] Подготовить `reports/asset_manifest.md` и `reports/asset_conversion_tests.md`
+## Stage 4–5 — Звук и двухслойный Animation Director
+- [x] `890/890` `.ogg` декодированы; проверены все `46/46` путей `audio_mixer.c` (`reports/media/audio_catalog.csv`)
+- [x] Добавлены `Mix_OpenAudio`/`Mix_Load*` ошибки, startup self-test и счётчики `DgsOggAudioDiag`
+- [x] Реализован `AnimationDirector` ([animation_director.c](src/animation/animation_director.c)) с двумя слоями (`vp_femme` + `vp_overlay`): `T_PLAYER_*` накладывается поверх живой 3D-сцены, переходы привязаны к завершению роликов (`dgs_video_has_finished`)
 
-## Stage 4 — Core Runtime
-- [x] Core loop, состояния (`Boot`..`Exit`), ресурсный загрузчик с fallback
-- [x] Атомарные сохранения с CRC32 и восстановлением из `.bak`
-- [x] Ввод (Joy-Con/Pro Controller/handheld/touch hook) и процедурный аудио-движок (48 кГц stereo S16)
-- [x] SDL2 рендерер с логическим 1280×720 и встроенным ASCII+кириллица шрифтом (RU + EN)
-
-## Stage 5 — Игра (Clean-Room Prototype)
-- [x] Drinking roulette, ABV, уровни 1–20, свечи, монеты, overkill
-- [x] Карты Drunken Tricks (Check, Blessing, Swap, Cool Off, Rule Shift) и 5 правил Femme
-- [x] Story Levels 1–3, ключи, души, картины, бар-хаб, 99 Showdowns, все 11 концовок
-- [ ] Сверка с оригиналом (**BLOCKED: BLK-001**)
-
-## Stage 6 — Оптимизация и QA
-- [x] Прогнать автотесты и 30-минутный эквивалентный стресс-тест (`./scripts/test.sh` — 3/3 + 261/261 PASS)
-- [ ] Проверить handheld/docked и 30+ минут на реальной Switch (**NOT TESTED — BLK-004**)
-
-## Stage 7 — Релиз и передача
-- [x] `./scripts/build.sh release` (воспроизводимая сборка `.nro`, `manifest.json`, `SHA256SUMS`)
-- [x] `./scripts/verify_release.sh` (PASS)
-- [x] Заполнить `FINAL_REPORT.md`, `reports/qa_final.md`, `docs/*`, `README.md`, `RESUME.md`
+## Stage 6–9 — Сборка, QA и аппаратные тесты
+- [x] Обновлены `./scripts/build.sh release`, `scripts/package.sh`, `CHANGELOG.md`, `docs/install.md`
+- [x] Пройдены тесты Python 3/3 PASS, C 291/291 PASS (`-Wall -Wextra -Werror`), Switch NRO + `verify_release.sh` PASS
+- [ ] Физический запуск на Nintendo Switch и visual parity captures (**OPEN: BLK-004 — NOT TESTED**)
+- [ ] Опциональный HOME Menu `.nsp` forwarder (требуются пользовательские `prod.keys` владельца)

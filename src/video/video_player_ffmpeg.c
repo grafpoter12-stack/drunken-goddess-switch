@@ -47,6 +47,7 @@ struct DgsVideoPlayer {
     int astream_idx;
     double v_time_base;
     double frame_duration;
+    double duration_sec;
     double clock_sec;
     double next_frame_pts;
 
@@ -379,6 +380,12 @@ bool dgs_video_open(DgsVideoPlayer *vp, const char *path, bool loop) {
     if (fps < 1.0 || fps > 120.0) fps = av_q2d(vs->r_frame_rate);
     if (fps < 1.0 || fps > 120.0) fps = 24.0;
     vp->frame_duration = 1.0 / fps;
+    vp->duration_sec = 0.0;
+    if (vp->fmt_ctx->duration > 0) {
+        vp->duration_sec = (double)vp->fmt_ctx->duration / (double)AV_TIME_BASE;
+    } else if (vs->duration > 0) {
+        vp->duration_sec = (double)vs->duration * vp->v_time_base;
+    }
 
     /* Optional embedded AAC/audio stream */
     vp->astream_idx = av_find_best_stream(vp->fmt_ctx, AVMEDIA_TYPE_AUDIO, -1, vp->vstream_idx, NULL, 0);
@@ -628,6 +635,14 @@ bool dgs_video_has_finished(const DgsVideoPlayer *vp) {
 
 bool dgs_video_has_frame(const DgsVideoPlayer *vp) {
     return vp && vp->has_frame;
+}
+
+double dgs_video_duration_sec(const DgsVideoPlayer *vp) {
+    return vp ? vp->duration_sec : 0.0;
+}
+
+double dgs_video_position_sec(const DgsVideoPlayer *vp) {
+    return vp ? vp->clock_sec : 0.0;
 }
 
 uint32_t dgs_video_frames_decoded(const DgsVideoPlayer *vp) {

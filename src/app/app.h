@@ -23,6 +23,9 @@ typedef struct {
     TurnAnimPhase turn_phase;
     float turn_phase_timer;
     int last_card_used;
+    bool wait_for_external_clips;
+    bool current_clip_finished;
+    bool show_diagnostics;
     int menu_cursor;
     int settings_cursor;
     int pause_cursor;
@@ -47,6 +50,7 @@ typedef struct {
 
 void dgs_app_init(DgsApp *app, const char *save_path, const char *manifest_path, uint32_t seed);
 void dgs_app_transition(DgsApp *app, AppState next);
+void dgs_app_notify_clip_finished(DgsApp *app);
 void dgs_app_update(DgsApp *app, const DgsInput *in, float dt_sec);
 void dgs_app_save_now(DgsApp *app);
 void dgs_app_reset_explore_pose(DgsApp *app);

@@ -6,7 +6,8 @@
 TARGET      := drunken-goddess-switch
 APP_TITLE   := Drunken Goddess Switch
 APP_AUTHOR  := Clean-Room Homebrew Team
-APP_VERSION := 1.0.0-3d-ue5
+APP_VERSION := 2.0.0-3d-ue5
+GIT_SHA     := $(shell git rev-parse --short HEAD 2>/dev/null || echo dev)
 
 BUILD_DIR   := build
 CORE_SRCS   := \
@@ -23,7 +24,8 @@ CORE_SRCS   := \
 	src/audio/audio.c \
 	src/gameplay/game_state.c \
 	src/app/app.c \
-	src/video/clip_director.c
+	src/video/clip_director.c \
+	src/animation/animation_director.c
 
 SWITCH_SRCS := $(CORE_SRCS) \
 	src/audio/audio_mixer.c \
@@ -39,7 +41,7 @@ all: switch
 
 test:
 	@mkdir -p $(BUILD_DIR)
-	gcc -std=c11 -O2 -Wall -Wextra -Werror -D_POSIX_C_SOURCE=200809L \
+	gcc -std=c11 -O2 -Wall -Wextra -Werror -D_POSIX_C_SOURCE=200809L -DDGS_GIT_SHA=\"$(GIT_SHA)\" \
 		$(CORE_SRCS) tests/test_runner.c -lm -o $(BUILD_DIR)/test_runner
 	./$(BUILD_DIR)/test_runner
 
@@ -53,7 +55,7 @@ switch:
 	$(eval NACPTOOL  := $(DEVKITPRO)/tools/bin/nacptool)
 	$(CC_SW) -std=gnu11 -O2 -Wall -Wextra -Werror \
 		-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE \
-		-ffunction-sections -fdata-sections -D__SWITCH__ \
+		-ffunction-sections -fdata-sections -D__SWITCH__ -DDGS_GIT_SHA=\"$(GIT_SHA)\" \
 		-I$(LIBNX)/include -I$(PORTLIBS)/include -I$(PORTLIBS)/include/SDL2 \
 		$(SWITCH_SRCS) \
 		-specs=$(LIBNX)/switch.specs -g \

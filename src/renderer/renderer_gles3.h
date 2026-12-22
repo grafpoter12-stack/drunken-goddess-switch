@@ -7,6 +7,15 @@
 #include <SDL2/SDL.h>
 #include <stdbool.h>
 
+typedef struct {
+    int num_gpu_meshes;
+    int num_gpu_tex;
+    uint32_t scene_tris;
+    int failed_meshes;
+    int failed_tex;
+    bool warmed_up;
+} DgsRendererDiag;
+
 typedef struct DgsRenderer3D DgsRenderer3D;
 
 DgsRenderer3D *dgs_r3d_create(const char *title, const char *data_dir);
@@ -15,6 +24,8 @@ void dgs_r3d_destroy(DgsRenderer3D *r);
 bool dgs_r3d_load_ttf(DgsRenderer3D *r, const char *ttf_path);
 bool dgs_r3d_has_ttf(const DgsRenderer3D *r);
 bool dgs_r3d_load_scene(DgsRenderer3D *r, const DgsSceneWorld *scene, const char *data_dir);
+void dgs_r3d_warmup(DgsRenderer3D *r);
+void dgs_r3d_get_diag(const DgsRenderer3D *r, DgsRendererDiag *out);
 
 /* Begins 3D+2D frame: clears color+depth and prepares matrices. */
 void dgs_r3d_begin_frame(DgsRenderer3D *r, DgsColor clear_col);

@@ -31,6 +31,8 @@ void dgs_video_clear_frame(DgsVideoPlayer *vp);
 bool dgs_video_is_playing(const DgsVideoPlayer *vp);
 bool dgs_video_has_finished(const DgsVideoPlayer *vp);
 bool dgs_video_has_frame(const DgsVideoPlayer *vp);
+double dgs_video_duration_sec(const DgsVideoPlayer *vp);
+double dgs_video_position_sec(const DgsVideoPlayer *vp);
 uint32_t dgs_video_frames_decoded(const DgsVideoPlayer *vp);
 const char *dgs_video_current_path(const DgsVideoPlayer *vp);
 const char *dgs_video_last_error(const DgsVideoPlayer *vp);

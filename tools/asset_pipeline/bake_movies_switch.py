@@ -5,14 +5,16 @@ Transcodes all extracted Steam raw MP4s into ultra-fast Switch-optimized H.264 B
 - Fullscreen cutscenes/logo/events -> 854x480, 24fps, -bf 0 (keeping audio if non-silent, else fast)
 Saves directly to sd_ready/switch/drunken-goddess-switch/movies/ (overwriting slower 720p copies).
 """
+import argparse
 import concurrent.futures
 import glob
 import os
 import subprocess
 import sys
 
-SRC_MOVIES = "/home/magister_fyoda/drunken-goddess-switch/private_assets/sd_bundle/switch/drunken-goddess-switch/movies"
-DST_MOVIES = "/home/magister_fyoda/drunken-goddess-switch/private_assets/sd_ready/switch/drunken-goddess-switch/movies"
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+SRC_MOVIES = os.path.join(REPO_ROOT, "private_assets/sd_bundle/switch/drunken-goddess-switch/movies")
+DST_MOVIES = os.path.join(REPO_ROOT, "private_assets/sd_ready/switch/drunken-goddess-switch/movies")
 
 
 def transcode_one(src_path):
