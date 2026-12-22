@@ -6,7 +6,7 @@
 | Asset Pipeline (Python `unittest`) | `tools/asset_pipeline/test_inspect_and_pack.py` | **PASS** (3/3) |
 | C Core / Gameplay / 3D / AnimationDirector / Loc / Stress | `make test` (`-std=c11 -O2 -Wall -Wextra -Werror`) | **PASS** (291/291) |
 | Nintendo Switch ARM64 Build + NACP + NRO | `./scripts/build.sh release` (`devkitA64`, `libnx`, `SDL2`, `GLES3`, `SDL2_mixer`, `FFmpeg 7.1`) | **PASS** (0 warnings, 0 errors, `23474232` B) |
-| Release Package & Integrity Check | `./scripts/verify_release.sh` (`SHA256SUMS` + `NRO0` + `ASET`) | **PASS** (`d5d0bebc7744bc321c0f3a88ccbf38144aaa8f65909388f20daf9c000a260300`) |
+| Release Package & Integrity Check | `./scripts/verify_release.sh` (`SHA256SUMS` + `NRO0` + `ASET`) | **PASS** (`4f1ab0a09c69b5fc1153e1455bc697b0d3300c0322c6462990159d10032ccc02`) |
 | Media/Audio/World Catalog Verification | `reports/media/{video,audio}_catalog.csv`, `reports/ue5/world_asset_coverage.csv` | **PASS** (85 MP4, 890 OGG, 79/90 `.dmesh`, `239,690` LOD tris) |
 | Chroma-Key Visual Simulation | `private_assets/qa_chroma_key/{fam_drink,player_lighter}_before_after.png` | **PASS** |
 

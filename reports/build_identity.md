@@ -2,10 +2,10 @@
 
 | Поле | Фактическое значение (`v2.0.0-3d-ue5`) |
 |---|---|
-| Git branch | `port/full-fidelity-v2` (branched from `main` `3761ed9`) |
-| APP_VERSION | `2.0.0-3d-ue5` (compiled with `-DDGS_GIT_SHA`) |
+| Git branch | `port/full-fidelity-v2` (branched from `main` `3761ed9`, build SHA `fa8f932`) |
+| APP_VERSION | `2.0.0-3d-ue5` (compiled with `-DDGS_GIT_SHA="fa8f932"`) |
 | NACP title / version | `Drunken Goddess Switch` / `2.0.0-3d-ue5` |
-| NRO SHA-256 (`build/` = `release/` = `sd_ready/`) | `d5d0bebc7744bc321c0f3a88ccbf38144aaa8f65909388f20daf9c000a260300` |
+| NRO SHA-256 (`build/` = `release/` = `sd_ready/`) | `4f1ab0a09c69b5fc1153e1455bc697b0d3300c0322c6462990159d10032ccc02` |
 | NRO size | `23474232` bytes |
 | Renderer backend | OpenGL ES 3.0 (`switch-mesa`, `SDL_GL_CreateContext`, warmup enabled) |
 | Audio backend | `SDL2_mixer` 48 kHz stereo + `libvorbisidec` (890 `.ogg`, startup self-test) |

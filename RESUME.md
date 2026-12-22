@@ -4,7 +4,7 @@
 - **Текущий этап:** **`v2.0.0-3d-ue5`** (`port/full-fidelity-v2`) — завершены все P0-исправления (3D-сцена с мировым освещением, оригинальный Title Loop + UE5 UI, двухслойный `AnimationDirector`, OGG-микшер с self-test, оверлей диагностики по `[-]`).
 - **Готовая папка для SD-карты (`317 MiB`):** `private_assets/sd_ready/switch/drunken-goddess-switch/`
 - **Копировать на Switch:** в `sdmc:/switch/drunken-goddess-switch/` через **DBI → `External SD Card`** (НЕ `MicroSD Install`!).
-- **`.nro` SHA-256 (`build/` = `release/` = `sd_ready/`):** `d5d0bebc7744bc321c0f3a88ccbf38144aaa8f65909388f20daf9c000a260300` (`23 474 232` байт)
+- **`.nro` SHA-256 (`build/` = `release/` = `sd_ready/`):** `4f1ab0a09c69b5fc1153e1455bc697b0d3300c0322c6462990159d10032ccc02` (`23 474 232` байт)
 - **Проверенные тесты:** Python 3/3 PASS, C 291/291 PASS, `./scripts/verify_release.sh` PASS, 85 MP4 + 890 OGG + 79/90 `.dmesh` проверены; Switch hardware/emulator: **NOT TESTED (`BLK-004`)**.
 
 ## Оставшиеся внешние блокеры
