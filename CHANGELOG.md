@@ -7,12 +7,14 @@
   - Создан **PC Reference Observer** (`qa/tools/pc_observer.py`) на headless `Mutter` (`1280x720`) + `org.gnome.Mutter.ScreenCast`/`RemoteDesktop` + `pw-record` + Proton Experimental для неинвазивного захвата эталонных прогонов (`boot_to_title`, `title_to_newgame_bar`, `battle_flow_full`, `battle_glasses`).
   - Создан **Switch Evidence Intake** (`qa/tools/switch_intake.py`) с EXIF-поворотом, авто-деварпом 4-угловой перспективы экрана Switch до `1280x720`, оценкой качества и OCR через `libtesseract.so.5.5`.
   - Создан **Differential Analyzer** (`qa/tools/diff_analyzer.py`) для вычисления SSIM/PSNR/gradient/HSV/quadrant diffs, тепловых карт `INFERNO` и RMS audio diff.
-- **Паритет геймплея и UI по живым захватам PC и UE5 Ground Truth (`private_assets/ue5_truth_dump.json`):**
+- **Паритет геймплея и UI по живым захватам PC и сквозному прохождению (`docs/mechanics_and_interactions_complete.md`):**
+  - Завершено интерактивное сквозное прохождение PC-версии командой агентов (Агент 1 `game_player` прохождение с 1-го раунда + `Search Mode` + поражение «ПОГИБЕЛЬ»; Агент 2 `video_recorder` запись `640x360 @ 10fps` в `artifacts/qa/live_playthrough/`; Агент 3 `mechanics_chronicler` полная спецификация механик и UE5 DataAssets в `docs/mechanics_and_interactions_complete.md`).
+  - Реализована 3-рюмочная одновременная рулетка из 3 бутылок полки, мгновенная выплата «Бонуса за челлендж» (`×1.5` при 2 совпадающих, `×2.0` при 3) каждый ход (`dgs_game_advance_after_turn`), сброс/эскалация `Замена` (`0->10->20->30`), триггер Трюка Фамм на каждую 3-ю рюмку, точная кривая XP `DT_PlayerLevelStatus` (`30, 33, 37...`), перенос Уровня/XP/Монет после поражения (`dgs_game_retry_preserve_progress`), двойные вертикальные трубки на табло счёта «Фамм / Ты», а также взаимодействия `Выпей со мной (+1)` и `Кролик-плюш (+50 монет)` в `Search Mode`.
   - В `.nro` вшита оригинальная иконка 256×256 из PC PE (`--icon=private_assets/app_icon_256.jpg`, `ASET icon_sz=32419` байт).
   - В `APP_STATE_BOOT` добавлено стартовое предупреждение `WB_Boot` («Просьба от адского бара» / `SYS_ATTENTION_010` + `SYS_ATTENTION_020`) с кнопкой пропуска `[A] Пропустить`.
   - В `APP_STATE_MAIN_MENU` (`WB_Title`) добавлены декоративная рамка, версия `Ver.1.0.2`, плашка «Удалить сохранение», малиновый фокус выделения пунктов меню и нижняя полоса ссылок/копирайта.
   - В `game_state.c` / `ui_screens_3d.c` шкала опьянения откалибрована по `DT_PlayerLevelStatus` (`15..34`) и `DA_GameLevel_01..05` (Фамм `6/12/18..168`), добавлены все **12 напитков (`DA_Drink_0010..0120`: `-3/+1/+5/+9`)**, **10 карт «Хмельного трюка»** на 2 страницах (`[R1]` + модальный просмотр руки `[L1]`), **18 правил Фамм** и стартовая фаза раунда **Полка с 3 бутылками на цепях** (`[Y] Замена`, «Бонус за челлендж», `[A] Играть`).
-  - Юнит/интеграционные тесты расширены до `325/325` C PASS + `3/3` Python PASS + `1/1` QA harness PASS.
+  - Юнит/интеграционные тесты расширены до `328/328` C PASS + `3/3` Python PASS + `1/1` QA harness PASS.
 
 ## 2.0.0-3d-ue5 (2026-12-22)
 - **Исправления кат-сцен, стартового аудио и концовок по итогам теста на Nintendo Switch (2026-12-23):**

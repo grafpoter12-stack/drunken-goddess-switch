@@ -103,9 +103,17 @@ static void render_gameplay_hud(const DgsApp *app, DgsRenderer3D *r, const DgsLo
     float p_ratio = (float)g->player_intox / (float)(g->player_limit > 0 ? g->player_limit : 100);
     dgs_r3d_vignette_intox(r, p_ratio > 1.0f ? 1.0f : p_ratio, app->state_time);
 
-    /* Wooden Scoreboard (right side, matches CP-07 BP_Board / WB_MainGame_Board_Score) */
+    /* Wooden Scoreboard + dual liquid tubes (right side, matches play_16_turn2_reveal.png) */
     dgs_r3d_draw_sprite(r, "T_Board01_C", 826, 178, 198, 188, dgs_rgba(240, 228, 220, 240));
     dgs_r3d_rect_fill(r, 850, 212, 150, 120, dgs_rgba(16, 14, 22, 236));
+    /* Left vertical pink tube (Femme) & Right vertical cyan tube (You) */
+    dgs_r3d_rect_fill(r, 839, 216, 8, 112, dgs_rgba(24, 18, 30, 220));
+    dgs_r3d_rect_fill(r, 1003, 216, 8, 112, dgs_rgba(24, 18, 30, 220));
+    int fh = (g->femme_limit > 0) ? (112 * (g->femme_intox > g->femme_limit ? g->femme_limit : g->femme_intox)) / g->femme_limit : 0;
+    int ph = (g->player_limit > 0) ? (112 * (g->player_intox > g->player_limit ? g->player_limit : g->player_intox)) / g->player_limit : 0;
+    if (fh > 0) dgs_r3d_rect_fill(r, 839, 216 + (112 - fh), 8, fh, dgs_rgba(232, 60, 148, 245));
+    if (ph > 0) dgs_r3d_rect_fill(r, 1003, 216 + (112 - ph), 8, ph, dgs_rgba(120, 212, 218, 245));
+
     dgs_r3d_text_center(r, 888, 220, 1, COL_CRIMSON, (lang == LANG_RU) ? "Фамм" : "Femme");
     dgs_r3d_text_center(r, 962, 220, 1, COL_CREAM, (lang == LANG_RU) ? "Ты" : "You");
     char fnum[16], fmax[16], pnum[16], pmax[16];
@@ -150,7 +158,8 @@ static void render_gameplay_hud(const DgsApp *app, DgsRenderer3D *r, const DgsLo
              (lang == LANG_RU) ? "Раунд" : "Round", g->round_number);
     dgs_r3d_text_center(r, 1095, 147, 1, COL_BG_CLEAR, rbuf);
     char tbuf[32];
-    snprintf(tbuf, sizeof(tbuf), "%s %d", (lang == LANG_RU) ? "Ход" : "Turn", app->game.round_number);
+    snprintf(tbuf, sizeof(tbuf), "%s %d", (lang == LANG_RU) ? "Ход" : "Turn",
+             g->turn_number > 0 ? g->turn_number : 1);
     dgs_r3d_text_center(r, 1095, 184, 1, COL_CREAM, tbuf);
 
     /* Right-side [L1] View Hand pill matching CP-07 "Проверить руку" */
@@ -310,30 +319,34 @@ static void render_bar_hub_hud(const DgsApp *app, DgsRenderer3D *r, const DgsLoc
              g->save.has_golden_key ? "G" : "-");
     dgs_r3d_text(r, 42, 29, 2, COL_GOLD, hdr);
 
-    const char *items_ru[7] = {
-        "Сесть за бар (Раунд)",
-        "Серебряная душа (15)",
-        "Золотая душа (35)",
+    const char *items_ru[9] = {
+        "Сыграть с Фамм (Раунд)",
+        "Серебряная душа (25)",
+        "Золотая душа (25)",
         "Проклятая душа (25)",
         "Осмотреть картину",
         "Комната Фамме",
+        "Выпей со мной (+1 опьян.)",
+        "Кролик-плюш (+50 мон.)",
         "В главное меню"
     };
-    const char *items_en[7] = {
-        "Sit at Bar (Round)",
-        "Silver Soul (15)",
-        "Golden Soul (35)",
+    const char *items_en[9] = {
+        "Play with Femme (Round)",
+        "Silver Soul (25)",
+        "Golden Soul (25)",
         "Cursed Soul (25)",
         "Inspect Painting",
         "Femme's Room",
+        "Drink with Me (+1 Intox)",
+        "Plushie Rabbit (+50 Coins)",
         "Main Menu"
     };
 
-    dgs_r3d_draw_sprite(r, "Bacchus_GUI_02_DaialogueSUB_DialogueBox_sub", 18, 82, 344, 340, dgs_rgba(255, 255, 255, 225));
-    for (int i = 0; i < 7; i++) {
-        int iy = 96 + i * 44;
+    dgs_r3d_draw_sprite(r, "Bacchus_GUI_02_DaialogueSUB_DialogueBox_sub", 18, 82, 354, 412, dgs_rgba(255, 255, 255, 225));
+    for (int i = 0; i < 9; i++) {
+        int iy = 94 + i * 42;
         bool sel = (i == app->hub_cursor);
-        draw_ue5_button(r, 34, iy, 312, 40, sel, "zabuton_Normal", "zabuton_Hover",
+        draw_ue5_button(r, 32, iy, 324, 38, sel, "zabuton_Normal", "zabuton_Hover",
                         (lang == LANG_RU) ? items_ru[i] : items_en[i], 1);
     }
 
@@ -462,20 +475,34 @@ static void render_result_or_ending_hud(const DgsApp *app, DgsRenderer3D *r, boo
     const GameSession *g = &app->game;
     Language lang = g->save.settings.language;
 
+    int xp_req = dgs_game_xp_for_next_level(g->save.player_level);
     if (is_ending) {
         char thumb[32];
         int eid = (int)g->triggered_ending * 10;
         snprintf(thumb, sizeof(thumb), "T_ENDING_%03d", eid);
         dgs_r3d_rect_fill(r, 0, 0, 1280, 720, dgs_rgba(6, 4, 10, 235));
-        /* WB_Ending: centered full-aspect ScaleBox PictureImage + Title Band + Voice/Epilogue Band */
-        dgs_r3d_draw_sprite_fit(r, thumb, 260, 70, 760, 380, COL_WHITE);
-        dgs_r3d_draw_sprite(r, "Bacchus_GUI_01_DaialogueBASE-01_DialogueBox", 130, 464, 1020, 198, dgs_rgba(255, 255, 255, 240));
-        dgs_r3d_draw_sprite(r, "Bacchus_GUI_01_DaialogueBASE-02_Fam_Obi", 164, 448, 420, 34, COL_WHITE);
-        dgs_r3d_text_center(r, 374, 454, 1, COL_WHITE, dgs_ending_title(g->triggered_ending, lang));
-        dgs_r3d_text_center(r, 640, 508, 2, COL_GOLD, dgs_ending_epilogue(g->triggered_ending, lang));
-        dgs_r3d_text_center(r, 640, 614, 1, COL_CREAM,
-                            (lang == LANG_RU) ? "[A] Главное меню   |   [X] Повтор кат-сцены"
-                                              : "[A] Main Menu   |   [X] Replay Cutscene");
+        dgs_r3d_rect_outline(r, 12, 12, 1256, 696, 3, dgs_rgba(175, 135, 92, 175));
+        /* WB_Ending: centered full-aspect ScaleBox PictureImage + Title Band + Voice/Epilogue + Retained XP */
+        dgs_r3d_draw_sprite_fit(r, thumb, 320, 48, 640, 320, COL_WHITE);
+        dgs_r3d_draw_sprite(r, "Bacchus_GUI_01_DaialogueBASE-01_DialogueBox", 130, 378, 1020, 206, dgs_rgba(255, 255, 255, 240));
+        dgs_r3d_draw_sprite(r, "Bacchus_GUI_01_DaialogueBASE-02_Fam_Obi", 164, 364, 460, 34, COL_WHITE);
+        char etop[96];
+        snprintf(etop, sizeof(etop), "%s — %s", dgs_ending_kind(g->triggered_ending, lang),
+                 dgs_ending_title(g->triggered_ending, lang));
+        dgs_r3d_text_center(r, 394, 370, 1, COL_WHITE, etop);
+        dgs_r3d_text_center(r, 640, 418, 2, COL_GOLD, dgs_ending_epilogue(g->triggered_ending, lang));
+        char xps[96];
+        snprintf(xps, sizeof(xps), "%s %d/20   |   XP: %d/%d   |   %s: %d",
+                 (lang == LANG_RU) ? "Уровень" : "Level", g->save.player_level,
+                 g->save.player_xp, xp_req, (lang == LANG_RU) ? "Монеты" : "Coins", g->save.coins);
+        dgs_r3d_text_center(r, 640, 488, 1, COL_CREAM, xps);
+        draw_ue5_gauge(r, 340, 520, 600, 22, g->save.player_xp, xp_req, false);
+        draw_ue5_button(r, 60, 598, 280, 52, false, "Base_Button_Normal_", "Base_Button_Hovered_",
+                        (lang == LANG_RU) ? "[B] Главное меню" : "[B] Main Menu", 1);
+        draw_ue5_button(r, 500, 598, 280, 52, false, "Base_Button_Normal_", "Base_Button_Hovered_",
+                        (lang == LANG_RU) ? "[X] Повтор кат-сцены" : "[X] Replay Cutscene", 1);
+        draw_ue5_button(r, 940, 598, 280, 52, true, "Base_Button_Normal_", "Base_Button_Hovered_",
+                        (lang == LANG_RU) ? "[A] Новая игра" : "[A] New Game", 1);
         return;
     }
 
@@ -488,11 +515,11 @@ static void render_result_or_ending_hud(const DgsApp *app, DgsRenderer3D *r, boo
                             : ((lang == LANG_RU) ? "ПОРАЖЕНИЕ" : "DEFEAT"));
 
     char st[128];
-    snprintf(st, sizeof(st), "%s +%d %s   |   Lv.%d (%d XP)",
+    snprintf(st, sizeof(st), "%s +%d %s   |   Lv.%d/20 (%d/%d XP)",
              (lang == LANG_RU) ? "Награда:" : "Reward:", g->last_reward_coins,
-             (lang == LANG_RU) ? "мон." : "coins", g->save.player_level, g->save.player_xp);
+             (lang == LANG_RU) ? "мон." : "coins", g->save.player_level, g->save.player_xp, xp_req);
     dgs_r3d_text_center(r, 640, 270, 2, COL_CREAM, st);
-    draw_ue5_gauge(r, 340, 340, 600, 28, g->save.player_xp % 100, 100, !won);
+    draw_ue5_gauge(r, 340, 340, 600, 28, g->save.player_xp, xp_req, !won);
     draw_ue5_button(r, 300, 456, 320, 56, true, "Base_Button_Normal_", "Base_Button_Hovered_",
                     (lang == LANG_RU) ? "[A] Следующий раунд" : "[A] Next Round", 1);
     draw_ue5_button(r, 660, 456, 320, 56, false, "Base_Button_Normal_", "Base_Button_Hovered_",

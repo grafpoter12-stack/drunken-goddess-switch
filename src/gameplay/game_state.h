@@ -13,6 +13,9 @@ typedef struct {
     bool mode_99_showdowns;
     int showdown_99_progress;
     int round_number;
+    int turn_number;
+    int femme_drinks_in_round;
+    bool drink_with_femme_bonus;
     int player_intox;
     int femme_intox;
     int player_limit;
@@ -57,7 +60,9 @@ typedef struct {
 
 void dgs_game_init(GameSession *g, const GameSaveData *save, uint32_t seed);
 void dgs_game_new_campaign(GameSession *g);
+void dgs_game_retry_preserve_progress(GameSession *g);
 void dgs_game_start_round(GameSession *g, bool is_99_mode);
+int dgs_game_xp_for_next_level(int player_level);
 
 int dgs_game_calc_player_limit(const GameSession *g);
 int dgs_game_calc_max_candles(const GameSession *g);
@@ -76,9 +81,13 @@ bool dgs_game_select_glass_step(GameSession *g, int delta);
 bool dgs_game_use_card(GameSession *g, CardId card);
 bool dgs_game_drink_selected(GameSession *g);
 bool dgs_game_femme_take_turn(GameSession *g);
+/* Advances to next turn's Bottle Shelf after simultaneous exchange (returns true if Femme Trick fires). */
+bool dgs_game_advance_after_turn(GameSession *g);
 
 /* BarHub interactions */
 bool dgs_game_buy_soul(GameSession *g, int soul_kind /* 0=silver,1=golden,2=cursed */);
+bool dgs_game_collect_rabbit(GameSession *g);
+bool dgs_game_drink_with_femme(GameSession *g);
 bool dgs_game_inspect_painting(GameSession *g, int painting_idx /* 0..2 */);
 EndingId dgs_game_enter_femme_room(GameSession *g);
 

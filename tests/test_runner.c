@@ -190,15 +190,29 @@ static void test_gameplay_rules_and_endings(void) {
     CHECK(dgs_game_inspect_painting(&g, 2), "Wrong painting order with Cursed Soul");
     CHECK(g.triggered_ending == ENDING_PANDORAS_BOX, "Pandora's Box triggered");
 
-    /* UE5 Limit calibration & Bottle Shelf (CP-07/08 parity) */
+    /* UE5 Limit calibration, 3-glass simultaneous turn advancement & Bottle Shelf (CP-07/08 parity) */
     dgs_game_new_campaign(&g);
-    CHECK(g.player_limit == 15 && g.femme_limit == 6, "Lv1 UE5 alcohol limits (Player=15, Femme=6)");
+    CHECK(g.player_limit == 15 && g.femme_limit == 6 && g.glass_count == 3,
+          "Lv1 UE5 alcohol limits (Player=15, Femme=6, 3 glasses)");
     CHECK(g.battle_phase == BATTLE_PHASE_BOTTLE_DECK, "Round starts on Hanging Bottle Shelf");
     CHECK(g.challenge_total_bonus > 0, "Challenge Bonus computed for shelf bottles");
-    CHECK(dgs_game_reroll_shelf(&g), "Bottle Shelf reroll succeeds on Lv1 (free)");
+    CHECK(dgs_game_reroll_shelf(&g) && g.shelf_reroll_cost == 10,
+          "Bottle Shelf reroll succeeds on Lv1 (free) & escalates to 10");
     CHECK(dgs_game_lock_in_shelf(&g) && g.battle_phase == BATTLE_PHASE_GLASS_SELECT, "Lock In pours glasses");
     CHECK(CARD_COUNT == 10 && DRINK_COUNT == 12, "Full 10 cards & 12 UE5 drinks registered");
     CHECK(dgs_game_use_card(&g, CARD_DOPING), "Doping card grants extra endurance charge");
+    int pre_coins = g.save.coins;
+    g.femme_drinks_in_round = 2;
+    CHECK(dgs_game_advance_after_turn(&g) && g.battle_phase == BATTLE_PHASE_BOTTLE_DECK &&
+          g.turn_number == 2 && g.save.coins > pre_coins,
+          "Turn advance awards per-turn Challenge Bonus coins & triggers Femme Trick on 3rd drink");
+    g.save.player_level = 3;
+    g.save.coins = 77;
+    dgs_game_retry_preserve_progress(&g);
+    CHECK(g.save.player_level == 3 && g.save.coins == 77,
+          "Post-defeat New Game retry preserves Level and Coins");
+    CHECK(dgs_game_xp_for_next_level(1) == 30 && dgs_game_xp_for_next_level(2) == 33,
+          "UE5 DT_PlayerLevelStatus XP curve (30, 33)");
 
     /* Hell Within */
     g.save.cursed_souls = 3;

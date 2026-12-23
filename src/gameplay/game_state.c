@@ -64,11 +64,23 @@ int dgs_game_unlocked_ending_count(const GameSession *g) {
     return cnt;
 }
 
+int dgs_game_xp_for_next_level(int player_level) {
+    /* Exact Normal XP curve from UE5 DT_PlayerLevelStatus.json (Levels 1..19 -> next) */
+    static const int xp_req[20] = {
+        30, 33, 37, 41, 45, 50, 54, 59, 64, 69,
+        75, 80, 86, 92, 98, 105, 111, 118, 125, 125
+    };
+    if (player_level < 1) player_level = 1;
+    if (player_level > DGS_MAX_PLAYER_LEVEL) player_level = DGS_MAX_PLAYER_LEVEL;
+    return xp_req[player_level - 1];
+}
+
 static void add_xp(GameSession *g, int xp) {
     g->save.player_xp += xp;
-    while (g->save.player_level < DGS_MAX_PLAYER_LEVEL &&
-           g->save.player_xp >= g->save.player_level * 40) {
-        g->save.player_xp -= g->save.player_level * 40;
+    while (g->save.player_level < DGS_MAX_PLAYER_LEVEL) {
+        int req = dgs_game_xp_for_next_level(g->save.player_level);
+        if (g->save.player_xp < req) break;
+        g->save.player_xp -= req;
         g->save.player_level++;
     }
 }
@@ -140,10 +152,11 @@ static void compute_shelf_challenge_bonus(GameSession *g) {
             special += 2;
         }
     }
-    bool same_tier = (a[0] == a[1] || a[1] == a[2] || a[0] == a[2]);
+    bool all_same = (a[0] == a[1] && a[1] == a[2]);
+    bool two_same = (a[0] == a[1] || a[1] == a[2] || a[0] == a[2]);
     g->challenge_base_points = base;
     g->challenge_special_bonus = special;
-    g->challenge_type_mult_x10 = same_tier ? 15 : 10;
+    g->challenge_type_mult_x10 = all_same ? 20 : (two_same ? 15 : 10);
     g->challenge_total_bonus = (base * g->challenge_type_mult_x10) / 10 + special;
 }
 
@@ -159,21 +172,11 @@ static void deal_shelf(GameSession *g) {
 }
 
 static void deal_glasses(GameSession *g) {
-    int count = 4 + (g->round_number % 3); /* 4..6 */
-    if (count > DGS_MAX_GLASSES) count = DGS_MAX_GLASSES;
-    if (count < 3) count = 3;
-    g->glass_count = count;
-
-    for (int i = 0; i < count; ++i) {
-        DrinkType dt;
-        if (i == 0) {
-            dt = DRINK_WATER; /* Always guarantee at least 1 safe Water glass (-3) */
-        } else {
-            dt = g->shelf_bottles[(i - 1) % 3];
-            if (g->save.story_level >= 3 && i == count - 1) {
-                dt = DRINK_SPIRIT;
-            }
-        }
+    /* Authentic UE5 3-glass simultaneous Russian roulette poured from the 3 hanging shelf bottles */
+    g->glass_count = 3;
+    for (int i = 0; i < 3; ++i) {
+        DrinkType dt = g->shelf_bottles[i];
+        if ((int)dt < 0 || (int)dt >= DRINK_COUNT) dt = DRINK_LIGHT;
         g->glasses[i].type = dt;
         g->glasses[i].abv = dgs_drink_default_alcohol(dt);
         g->glasses[i].consumed = false;
@@ -181,7 +184,7 @@ static void deal_glasses(GameSession *g) {
     }
 
     /* Fisher-Yates shuffle */
-    for (int i = count - 1; i > 0; --i) {
+    for (int i = 2; i > 0; --i) {
         int j = dgs_rng_range(&g->rng, 0, i);
         ShotGlass tmp = g->glasses[i];
         g->glasses[i] = g->glasses[j];
@@ -239,11 +242,28 @@ void dgs_game_new_campaign(GameSession *g) {
     dgs_game_start_round(g, false);
 }
 
+void dgs_game_retry_preserve_progress(GameSession *g) {
+    /* UE5 SYS_05BTN_TTL_080: Level, XP, and Coins carry over after Defeat / New Game */
+    int keep_lv = g->save.player_level;
+    int keep_xp = g->save.player_xp;
+    int keep_coins = g->save.coins;
+    dgs_game_new_campaign(g);
+    g->save.player_level = keep_lv;
+    g->save.player_xp = keep_xp;
+    g->save.coins = keep_coins;
+    g->max_candles = dgs_game_calc_max_candles(g);
+    g->candles = g->max_candles;
+    g->player_limit = dgs_game_calc_player_limit(g);
+}
+
 void dgs_game_start_round(GameSession *g, bool is_99_mode) {
     g->mode_99_showdowns = is_99_mode;
     g->round_number++;
-    g->player_intox = 0;
-    g->femme_intox = 0;
+    g->turn_number = 1;
+    g->femme_drinks_in_round = 0;
+    g->player_intox = g->drink_with_femme_bonus ? 1 : 0;
+    g->femme_intox = g->drink_with_femme_bonus ? 1 : 0;
+    g->drink_with_femme_bonus = false;
     g->blessing_active = false;
     g->cool_off_uses_before_pick = 0;
     g->cool_off_total_in_match = 0;
@@ -306,7 +326,7 @@ bool dgs_game_reroll_shelf(GameSession *g) {
         return false;
     }
     g->save.coins -= g->shelf_reroll_cost;
-    g->shelf_reroll_cost += (g->save.story_level <= 1) ? 5 : 10;
+    g->shelf_reroll_cost += 10; /* Observed live PC Lv1 escalation: 0 -> 10 -> 20 -> 30 */
     deal_shelf(g);
     deal_glasses(g);
     set_msg(g, "Полка обновлена! Нажмите [A] Играть", "Shelf rerolled! Press [A] Lock In");
@@ -622,6 +642,46 @@ bool dgs_game_femme_take_turn(GameSession *g) {
                      : "Femme drank %+d. Your turn!",
                  eff);
     }
+    return true;
+}
+
+bool dgs_game_advance_after_turn(GameSession *g) {
+    if (!g || g->last_outcome != ROUND_OUTCOME_NONE) return false;
+    /* Award per-turn Challenge Bonus coins (matching PC 100 -> 116 -> 126 -> 142 flow) */
+    g->save.coins += g->challenge_total_bonus;
+    g->turn_number++;
+    g->femme_drinks_in_round++;
+
+    bool rule_triggered = false;
+    if (g->femme_drinks_in_round > 0 && (g->femme_drinks_in_round % 3) == 0) {
+        g->active_rule = (RuleId)((g->active_rule + 1) % RULE_COUNT);
+        g->player_limit = dgs_game_calc_player_limit(g);
+        rule_triggered = true;
+    }
+
+    g->shelf_reroll_cost = (g->save.story_level <= 1 && !g->mode_99_showdowns) ? 0 : 20;
+    g->battle_phase = BATTLE_PHASE_BOTTLE_DECK;
+    g->prev_battle_phase = BATTLE_PHASE_BOTTLE_DECK;
+    g->player_turn = true;
+    deal_shelf(g);
+    deal_glasses(g);
+    set_msg(g, rule_triggered ? "Трюк Фамм! Новые правила и бутылки!" : "Новый ход: проверьте бутылки ([Y]/[A])",
+               rule_triggered ? "Femme's Deception! New rule & bottles!" : "Next turn: check bottles ([Y]/[A])");
+    return rule_triggered;
+}
+
+bool dgs_game_collect_rabbit(GameSession *g) {
+    if (!g) return false;
+    g->save.coins += 50;
+    set_msg(g, "Кролик-плюш найден! +50 монет!", "Found Plushie Rabbit! +50 coins!");
+    return true;
+}
+
+bool dgs_game_drink_with_femme(GameSession *g) {
+    if (!g) return false;
+    g->drink_with_femme_bonus = true;
+    add_xp(g, 1);
+    set_msg(g, "Выпили с Фамм (+1 к опьянению в след. бою)", "Drank with Femme (+1 starting intox next battle)");
     return true;
 }
 

@@ -322,6 +322,9 @@ static void handle_gameplay(DgsApp *app, const DgsInput *in, float dt_sec) {
                 app->turn_phase = TURN_ANIM_OUTCOME;
             } else {
                 app->turn_phase = TURN_ANIM_IDLE;
+                if (dgs_game_advance_after_turn(&app->game)) {
+                    start_cutscene(app, CUTSCENE_ROUND_INTRO);
+                }
             }
         }
         return;
@@ -473,7 +476,7 @@ static void handle_bar_hub(DgsApp *app, const DgsInput *in, float dt_sec) {
     app->explore_nearest_spot = dgs_dscene_nearest_interactable(
         &app->world, app->explore_pos[0], app->explore_pos[1], app->explore_pos[2], 2.2f, NULL);
 
-    const int item_count = 7;
+    const int item_count = 9;
     if (dgs_input_pressed(in, ACT_UP)) {
         app->hub_cursor = (app->hub_cursor + item_count - 1) % item_count;
         dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
@@ -509,6 +512,7 @@ static void handle_bar_hub(DgsApp *app, const DgsInput *in, float dt_sec) {
             else if (sid == 18) action = 3; /* Cursed soul */
             else if (sid == 31 || sid == 32 || sid == 19) action = 4; /* Paintings */
             else if (sid == 2) action = 5; /* Femme room door */
+            else if (sid == 5) action = 7; /* Rabbit / Tips bonus */
         }
         dgs_audio_trigger_sfx(&app->audio, SFX_UI_CONFIRM);
         switch (action) {
@@ -537,6 +541,14 @@ static void handle_bar_hub(DgsApp *app, const DgsInput *in, float dt_sec) {
                 break;
             }
             case 6:
+                (void)dgs_game_drink_with_femme(&app->game);
+                dgs_app_save_now(app);
+                break;
+            case 7:
+                (void)dgs_game_collect_rabbit(&app->game);
+                dgs_app_save_now(app);
+                break;
+            case 8:
                 dgs_app_transition(app, APP_STATE_MAIN_MENU);
                 break;
             default:
@@ -673,8 +685,14 @@ void dgs_app_update(DgsApp *app, const DgsInput *in, float dt_sec) {
         case APP_STATE_ENDING:
             if (dgs_input_pressed(in, ACT_TRICK_CHECK)) {
                 start_cutscene(app, CUTSCENE_ENDING_STORY);
-            } else if (dgs_input_pressed(in, ACT_CONFIRM) || dgs_input_pressed(in, ACT_CANCEL)) {
+            } else if (dgs_input_pressed(in, ACT_CONFIRM)) {
                 dgs_audio_trigger_sfx(&app->audio, SFX_UI_CONFIRM);
+                dgs_game_retry_preserve_progress(&app->game);
+                dgs_app_save_now(app);
+                dgs_app_transition(app, APP_STATE_GAMEPLAY);
+            } else if (dgs_input_pressed(in, ACT_CANCEL)) {
+                dgs_audio_trigger_sfx(&app->audio, SFX_UI_CANCEL);
+                dgs_app_save_now(app);
                 dgs_app_transition(app, APP_STATE_MAIN_MENU);
             }
             break;
