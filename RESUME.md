@@ -1,12 +1,15 @@
 # RESUME — drunken-goddess-switch
 
 - **Дата обновления:** 2026-12-23
-- **Текущий этап:** **`v2.0.0-3d-ue5`** (`port/full-fidelity-v2`, билд из коммита `643ed7c`) — устранены дефекты теста на Switch: звук интро (`BGM/opening_en.ogg` / `BGM/opening_jp.ogg`), сюжетные/боевые кат-сцены и 11 концовок (`CUTSCENE_*`), предзагрузка и aspect-fit отрисовка `T_ENDING_000..100` / `T_SPECIALART_000..020`.
-- **Готовая папка для SD-карты (`320 MiB`):** `private_assets/sd_ready/switch/drunken-goddess-switch/`
+- **Текущий этап:** **`v2.1.0-3d-ue5`** (`port/full-fidelity-v2`, выполнена программа ТЗ v4.1):
+  - Завершены исследования треков A/B/C/D и создан рабочий ARM64 прототип статической рекомпиляции ([static_recomp_proto.py](tools/research/static_recomp_proto.py)).
+  - Создан и проверен **Differential QA Harness** (`qa/tools/pc_observer.py`, `switch_intake.py`, `diff_analyzer.py`), выполнены 4 живых захвата Steam-версии на headless Mutter (`pc_traced_01`, `pc_baseline_01`, `pc_battle_01`, `pc_glasses_01`).
+  - Выполнены калибровка игры по UE5 Ground Truth (`15..34` игрок, `6/12/18..168` Фамм, `12` напитков, `10` карт, `18` правил, Полка с бутылками `Замена`/`Играть` + `Бонус за челлендж`), экран предупреждения `WB_Boot`, выравнивание `WB_Title` (`Ver.1.0.2`), и встраивание оригинальной 256×256 иконки в `.nro` (`ASET icon_sz=32419` Б).
+- **Готовая папка для SD-карты (`~320 MiB`):** `private_assets/sd_ready/switch/drunken-goddess-switch/`
 - **Копировать на Switch:** в `sdmc:/switch/drunken-goddess-switch/` через **DBI → `External SD Card`** (НЕ `MicroSD Install`!).
-- **`.nro` SHA-256 (`build/` = `release/` = `sd_ready/`):** `3fa224cc57d419aef68373e105f2dd619f37eba915b3724d87e5267ac8ff539f` (`23 482 424` байт)
-- **Проверенные тесты:** Python 3/3 PASS, C 316/316 PASS, `./scripts/verify_release.sh` PASS, 85 MP4 + 892 OGG + 79/90 `.dmesh` проверены; Switch hardware/emulator: **NOT TESTED (`BLK-004`)**.
+- **`.nro` SHA-256 (`build/` = `release/` = `sd_ready/`):** `60a166bf90e23531856b22ac61b561fdb013978b8a9fe0e58460624504745b3a` (`23 531 227` байт)
+- **Проверенные тесты:** Python asset pipeline `3/3 PASS`, C host/integration/stress `325/325 PASS`, `verify_release.sh PASS`, `qa/tools/test_qa_harness.py` `1/1 OK`, `static_recomp_proto.py OK`; Switch hardware/emulator: **NOT TESTED (`BLK-004`)**.
 
 ## Оставшиеся внешние блокеры
-1. **BLK-004 (P0):** Физическая проверка `.nro` на реальной Nintendo Switch (Title Takeover, Title Loop, 3D-бар, звук, последовательность анимаций, 30-мин прогон) + side-by-side скриншоты (`reports/visual_parity/`).
-2. **HOME Menu Forwarder (P1 optional):** Создание отдельного `.nsp` forwarder требует пользовательских `prod.keys` владельца консоли (в публичный Git ключи не включаются).
+1. **BLK-004 (P0):** Физическая проверка обновлённой `.nro` на реальной Nintendo Switch (иконка в Homebrew Menu, экран «Просьба от адского бара», главное меню `WB_Title`, полка с бутылками `Замена`/`Играть`, 3D-бар, звук, 30-мин прогон) + фото/видео экрана через `qa/tools/switch_intake.py` -> `diff_analyzer.py`.
+2. **HOME Menu Forwarder (P1 optional):** Создание отдельного `.nsp` forwarder требует пользовательских `prod.keys` владельца консоли.

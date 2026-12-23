@@ -1,10 +1,10 @@
-# Troubleshooting — Диагностика проблем
+# Troubleshooting (`drunken-goddess-switch` & Fedora QA Harness)
 
-| Симптом | Вероятная причина | Решение |
+| Symptom | Root Cause | Fix |
 |---|---|---|
-| Чёрный экран при запуске из альбома | Ограничения Applet Mode | Запустите Homebrew Menu через **Title Takeover** (удерживая **R** при старте игры). |
-| Нет звука | Выключен Mute или низкий уровень BGM/SFX | Нажмите **Y** в меню или проверьте ползунки в `Settings`. |
-| Сохранение сбросилось | Повреждение `save.dat` (и `.bak`) | Проверьте свободное место на SD-карте и отсутствие read-only режима; в норме игра автоматически восстанавливается из `save.dat.bak`. |
-| Сообщение `Procedural Fallback Mode` | Отсутствует `manifest.json` от оригинальных ресурсов | Это штатный режим прототипа до предоставления легальной копии (BLK-001). |
-| Ошибка сборки `podman: command not found` | Не установлен Podman/Docker | Установите Podman или локально поставьте `devkitPro` (`devkitA64`, `libnx`, `switch-sdl2`). |
-| `elf2nro: not found` | Не задан `PATH` на `$DEVKITPRO/tools/bin` | Используйте `./scripts/build.sh release`, который автоматически настраивает окружение внутри контейнера. |
+| DBI says `"Недопустим объект"` during `MicroSD Install` | `.nro` homebrew is not an `.nsp` title package | Copy `drunken-goddess-switch/` via **DBI -> External SD Card** into `sdmc:/switch/drunken-goddess-switch/`. |
+| Title doesn't appear on Switch HOME screen | Homebrew `.nro` lives inside Homebrew Menu; `.nsp` forwarders require owner `prod.keys` | Hold **R** while launching any game to enter Homebrew Menu in full-RAM Application Mode. |
+| Missing opening cutscene audio or textures | Only `.nro` was replaced on SD card without updating `audio/BGM/opening_*.ogg` or `textures/` | Copy the complete `sd_ready/switch/drunken-goddess-switch/` folder (`320 MiB`). |
+| Crash or black 3D render inside Applet Mode | Launching HBMenu via Album restricts RAM & GPU context | Always launch via Title Takeover (hold **R** on a game). |
+| PC Reference Observer shows black pre-rendered movie frame under Proton | Proton Experimental `libgstlibav.so` omits patented H.264/AAC software decoders | Expected (`ASM-01`): click `[Пропустить]` / `Skip` to observe live menus/3D bar; compare `.mp4` frames against extracted assets. |
+| Wayland `x11grab` captures black XWayland window | GNOME/Mutter isolates window pixel buffers on main session | Always run `qa/tools/pc_observer.py`, which uses isolated `mutter --headless --virtual-monitor 1280x720` + PipeWire ScreenCast. |

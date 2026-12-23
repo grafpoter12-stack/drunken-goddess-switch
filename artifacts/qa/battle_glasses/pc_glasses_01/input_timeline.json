@@ -1,0 +1,106 @@
+[
+  {
+    "t_sec": 9.624,
+    "at_sec": 9.5,
+    "action": "click",
+    "x": 640,
+    "y": 360
+  },
+  {
+    "t_sec": 12.602,
+    "at_sec": 12.5,
+    "action": "click",
+    "x": 1170,
+    "y": 700
+  },
+  {
+    "t_sec": 14.98,
+    "at_sec": 14.5,
+    "action": "click",
+    "x": 1170,
+    "y": 700
+  },
+  {
+    "t_sec": 18.537,
+    "at_sec": 18.0,
+    "action": "click",
+    "x": 640,
+    "y": 465
+  },
+  {
+    "t_sec": 25.417,
+    "at_sec": 25.0,
+    "action": "click",
+    "x": 1170,
+    "y": 700
+  },
+  {
+    "t_sec": 27.603,
+    "at_sec": 27.0,
+    "action": "key",
+    "keysym": "0xff0d",
+    "hold_sec": 0.1
+  },
+  {
+    "t_sec": 29.033,
+    "at_sec": 29.0,
+    "action": "click",
+    "x": 640,
+    "y": 360
+  },
+  {
+    "t_sec": 34.054,
+    "at_sec": 34.0,
+    "action": "key",
+    "keysym": "0xff0d",
+    "hold_sec": 0.1
+  },
+  {
+    "t_sec": 36.06,
+    "at_sec": 35.5,
+    "action": "move",
+    "x": 1160,
+    "y": 575,
+    "checkpoint_id": "CP-08_BOTTLES_LOCKIN_READY",
+    "label": "Hanging Bottle Shelf before Lock In"
+  },
+  {
+    "t_sec": 36.06,
+    "at_sec": 36.0,
+    "action": "click",
+    "x": 1160,
+    "y": 575
+  },
+  {
+    "t_sec": 40.521,
+    "at_sec": 40.5,
+    "action": "click",
+    "x": 640,
+    "y": 500
+  },
+  {
+    "t_sec": 43.6,
+    "at_sec": 43.0,
+    "action": "move",
+    "x": 640,
+    "y": 430,
+    "checkpoint_id": "CP-09_THREE_GLASSES_TABLE",
+    "label": "Round 1 Glasses on Counter & ScoreBoard"
+  },
+  {
+    "t_sec": 44.95,
+    "at_sec": 44.5,
+    "action": "click",
+    "x": 1190,
+    "y": 415
+  },
+  {
+    "t_sec": 47.166,
+    "at_sec": 47.0,
+    "action": "move",
+    "x": 640,
+    "y": 560,
+    "checkpoint_id": "CP-10_TRICK_HAND_OPEN",
+    "label": "Player Hand / Drunken Tricks bar open"
+  }
+]

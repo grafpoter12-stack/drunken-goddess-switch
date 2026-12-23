@@ -1,0 +1,20 @@
+[
+  {
+    "id": "CP-08_BOTTLES_LOCKIN_READY",
+    "t_sec": 36.06,
+    "label": "Hanging Bottle Shelf before Lock In",
+    "expected_ui": []
+  },
+  {
+    "id": "CP-09_THREE_GLASSES_TABLE",
+    "t_sec": 43.6,
+    "label": "Round 1 Glasses on Counter & ScoreBoard",
+    "expected_ui": []
+  },
+  {
+    "id": "CP-10_TRICK_HAND_OPEN",
+    "t_sec": 47.166,
+    "label": "Player Hand / Drunken Tricks bar open",
+    "expected_ui": []
+  }
+]

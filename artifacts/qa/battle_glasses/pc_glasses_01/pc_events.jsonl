@@ -1,0 +1,18 @@
+{"t_sec": 0.0, "type": "launch_pc", "profile": "baseline", "cmd": ["/home/magister_fyoda/.local/share/Steam/steamapps/common/Proton - Experimental/proton", "waitforexitandrun", "/home/magister_fyoda/.local/share/Steam/steamapps/common/PUKEY_GODDESS_SHOT_TRICK/PUKEY_GODDESS_SHOT_TRICK.exe", "-windowed", "-ResX=1280", "-ResY=720"]}
+{"t_sec": 9.624, "type": "input", "at_sec": 9.5, "action": "click", "x": 640, "y": 360}
+{"t_sec": 12.602, "type": "input", "at_sec": 12.5, "action": "click", "x": 1170, "y": 700}
+{"t_sec": 14.98, "type": "input", "at_sec": 14.5, "action": "click", "x": 1170, "y": 700}
+{"t_sec": 18.537, "type": "input", "at_sec": 18.0, "action": "click", "x": 640, "y": 465}
+{"t_sec": 25.417, "type": "input", "at_sec": 25.0, "action": "click", "x": 1170, "y": 700}
+{"t_sec": 27.603, "type": "input", "at_sec": 27.0, "action": "key", "keysym": "0xff0d", "hold_sec": 0.1}
+{"t_sec": 29.033, "type": "input", "at_sec": 29.0, "action": "click", "x": 640, "y": 360}
+{"t_sec": 34.054, "type": "input", "at_sec": 34.0, "action": "key", "keysym": "0xff0d", "hold_sec": 0.1}
+{"t_sec": 36.06, "type": "input", "at_sec": 35.5, "action": "move", "x": 1160, "y": 575, "checkpoint_id": "CP-08_BOTTLES_LOCKIN_READY", "label": "Hanging Bottle Shelf before Lock In"}
+{"t_sec": 36.06, "type": "checkpoint", "id": "CP-08_BOTTLES_LOCKIN_READY", "label": "Hanging Bottle Shelf before Lock In", "expected_ui": []}
+{"t_sec": 36.06, "type": "input", "at_sec": 36.0, "action": "click", "x": 1160, "y": 575}
+{"t_sec": 40.521, "type": "input", "at_sec": 40.5, "action": "click", "x": 640, "y": 500}
+{"t_sec": 43.6, "type": "input", "at_sec": 43.0, "action": "move", "x": 640, "y": 430, "checkpoint_id": "CP-09_THREE_GLASSES_TABLE", "label": "Round 1 Glasses on Counter & ScoreBoard"}
+{"t_sec": 43.6, "type": "checkpoint", "id": "CP-09_THREE_GLASSES_TABLE", "label": "Round 1 Glasses on Counter & ScoreBoard", "expected_ui": []}
+{"t_sec": 44.95, "type": "input", "at_sec": 44.5, "action": "click", "x": 1190, "y": 415}
+{"t_sec": 47.166, "type": "input", "at_sec": 47.0, "action": "move", "x": 640, "y": 560, "checkpoint_id": "CP-10_TRICK_HAND_OPEN", "label": "Player Hand / Drunken Tricks bar open"}
+{"t_sec": 47.166, "type": "checkpoint", "id": "CP-10_TRICK_HAND_OPEN", "label": "Player Hand / Drunken Tricks bar open", "expected_ui": []}

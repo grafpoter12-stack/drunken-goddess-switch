@@ -1,0 +1,16 @@
+
+artifacts/prototypes/static_recomp_x64_arm64/lifted_fn_1411560e0_arm64.o:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+0000000000000000 <lifted_fn_1411560e0>:
+   0:	91009000 	add	x0, x0, #0x24
+   4:	320107e1 	mov	w1, #0x80000001            	// #-2147483647
+   8:	885ffc02 	ldaxr	w2, [x0]
+   c:	35000062 	cbnz	w2, 18 <lifted_fn_1411560e0+0x18>
+  10:	8803fc01 	stlxr	w3, w1, [x0]
+  14:	35ffffa3 	cbnz	w3, 8 <lifted_fn_1411560e0+0x8>
+  18:	7100005f 	cmp	w2, #0x0
+  1c:	1a9f17e0 	cset	w0, eq	// eq = none
+  20:	d65f03c0 	ret

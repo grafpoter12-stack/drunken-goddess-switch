@@ -1,0 +1,43 @@
+{
+  "id": "battle_glasses",
+  "title": "New Game -> Lock In Bottles -> 3 Shot Glasses & Hand UI",
+  "duration_sec": 50.0,
+  "launch_args": ["-windowed", "-ResX=1280", "-ResY=720"],
+  "steps": [
+    {"at_sec": 9.5, "action": "click", "x": 640, "y": 360},
+    {"at_sec": 12.5, "action": "click", "x": 1170, "y": 700},
+    {"at_sec": 14.5, "action": "click", "x": 1170, "y": 700},
+    {"at_sec": 18.0, "action": "click", "x": 640, "y": 465},
+    {"at_sec": 25.0, "action": "click", "x": 1170, "y": 700},
+    {"at_sec": 27.0, "action": "key", "keysym": "0xff0d", "hold_sec": 0.1},
+    {"at_sec": 29.0, "action": "click", "x": 640, "y": 360},
+    {"at_sec": 34.0, "action": "key", "keysym": "0xff0d", "hold_sec": 0.1},
+    {
+      "at_sec": 35.5,
+      "action": "move",
+      "x": 1160,
+      "y": 575,
+      "checkpoint_id": "CP-08_BOTTLES_LOCKIN_READY",
+      "label": "Hanging Bottle Shelf before Lock In"
+    },
+    {"at_sec": 36.0, "action": "click", "x": 1160, "y": 575},
+    {"at_sec": 40.5, "action": "click", "x": 640, "y": 500},
+    {
+      "at_sec": 43.0,
+      "action": "move",
+      "x": 640,
+      "y": 430,
+      "checkpoint_id": "CP-09_THREE_GLASSES_TABLE",
+      "label": "Round 1 Glasses on Counter & ScoreBoard"
+    },
+    {"at_sec": 44.5, "action": "click", "x": 1190, "y": 415},
+    {
+      "at_sec": 47.0,
+      "action": "move",
+      "x": 640,
+      "y": 560,
+      "checkpoint_id": "CP-10_TRICK_HAND_OPEN",
+      "label": "Player Hand / Drunken Tricks bar open"
+    }
+  ]
+}

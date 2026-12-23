@@ -1,0 +1,9 @@
+# Risk Register — `drunken-goddess-switch` (`TZ v4.1`)
+
+| Risk ID | Severity | Description | Status / Mitigation |
+|---|---|---|---|
+| **RSK-01** | **HIGH** | **Gameplay Scale & Rule Divergence:** Earlier port guessed `max_intox=100..160`, 5 cards, generic endings vs UE5's actual `AlcoholMax=15..34`, `FemAlcoholMax=6..168`, `DA_SkillItemV2_0001..0101`, `DA_Soul_*`, `Normal/Hard` difficulty. | Actively migrating C gameplay & UI (`src/gameplay/`, `src/ui/`) to match `DT_PlayerLevelStatus`, `DA_GameLevel_01..05`, and observed PC screens 1:1. |
+| **RSK-02** | **HIGH** | **Scene Composition Parity:** Synthetic 3D bar primitives/cups/cards on Switch vs PC camera presets (`Far`, `Near`, `WatchBoard`, `SearchMode`) and UI overlays (`WB_Common_Frame`, `WB_MainGame`, `WB_Boot` disclaimer). | Observe every PC state via `pc_observer.py`, replace non-authentic layouts/meshes, verify side-by-side in `diff_analyzer.py`. |
+| **RSK-03** | **MEDIUM** | **Switch Hardware Test Cycle (`BLK-004`):** No sysmodule/remote agent allowed on Switch; verification depends on physical photos/videos from Fyodor. | Build offline automated `switch_intake.py` + `diff_analyzer.py` first and run exhaustive automated PC reference scenarios beforehand so Fyodor only receives one concise final test packet. |
+| **RSK-04** | **MEDIUM** | **Memory & 30 FPS Stability on Switch (handheld clocks):** Loading 1,500+ textures, 79 `.dmesh`, 892 OGGs, and dual FFmpeg decodes inside Switch RAM. | On-demand cache bounds, pre-warmed GLES3 shader programs, `std::pow` NaN guards (from Buckshot NX), and texture resolution bounds (`<=1024px`). |
+| **RSK-05** | **LOW** | **Proprietary Assets Leak in Git:** Commercial PC assets in `private_assets/` must never reach GitHub. | Strictly `.gitignore`d + mandatory `git diff --cached --name-only` verification before every commit. |

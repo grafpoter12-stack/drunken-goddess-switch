@@ -10,12 +10,17 @@ static DgsClipEvent pick_standby_clip(float f_ratio) {
 
 static DgsClipEvent map_card_clip(int card_id) {
     switch (card_id) {
-        case CARD_CHECK:      return CLIP_PLAYER_CHECK;
-        case CARD_BLESSING:   return CLIP_PLAYER_BLESSING;
-        case CARD_SWAP:       return CLIP_PLAYER_SWAP;
-        case CARD_COOL_OFF:   return CLIP_PLAYER_COOL_OFF;
-        case CARD_RULE_SHIFT: return CLIP_PLAYER_RULE_SHIFT;
-        default:              return CLIP_PLAYER_DRINK;
+        case CARD_CHECK:        return CLIP_PLAYER_CHECK;
+        case CARD_BLESSING:     return CLIP_PLAYER_BLESSING;
+        case CARD_SWAP:         return CLIP_PLAYER_SWAP;
+        case CARD_COOL_OFF:     return CLIP_PLAYER_COOL_OFF;
+        case CARD_RULE_SHIFT:   return CLIP_PLAYER_RULE_SHIFT;
+        case CARD_DOUBLE_FIST:  return CLIP_PLAYER_DRINK;
+        case CARD_BREAKTHROUGH: return CLIP_PLAYER_CHECK;
+        case CARD_DOPING:       return CLIP_PLAYER_COOL_OFF;
+        case CARD_HEAVEN_HELL:  return CLIP_PLAYER_BLESSING;
+        case CARD_PUKEY_KISS:   return CLIP_PLAYER_SWAP;
+        default:                return CLIP_PLAYER_DRINK;
     }
 }
 
@@ -320,7 +325,7 @@ void dgs_anim_plan(const DgsApp *app, DgsAnimDirective *out) {
             } else if (app->turn_phase == TURN_ANIM_FEMME) {
                 out->femme_clip = CLIP_FEMME_DRINK;
                 out->femme_loop = false;
-                out->voice_cue = (app->game.last_abv_drunk >= 40)
+                out->voice_cue = (app->game.last_abv_drunk >= 5)
                                  ? ANIM_VOICE_FEMME_DRINK_HIGH
                                  : ANIM_VOICE_FEMME_CHEERS;
                 out->watch_track = ANIM_WATCH_FEMME;

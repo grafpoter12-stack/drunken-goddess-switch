@@ -1,0 +1,16 @@
+# Source: PUKEY_GODDESS_SHOT_TRICK-Win64-Shipping.exe
+# Function RVA: 0x11560e0..0x11560ff (31 bytes)
+# Slice SHA-256: e57032a4610c270507f623f9c4ffc425bbd4b436accd2c7b5d882927b52bbdff
+# Unwind .pdata target: 0x8176ad0
+
+0x1411560e0: 4053           push rbx
+0x1411560e2: 4883ec40       sub rsp, 0x40
+0x1411560e6: 488bd9         mov rbx, rcx
+0x1411560e9: 33c0           xor eax, eax
+0x1411560eb: b901000080     mov ecx, 0x80000001
+0x1411560f0: f00fb14b24     lock cmpxchg dword ptr [rbx + 0x24], ecx
+0x1411560f5: 7408           je 0x1411560ff
+0x1411560f7: 32c0           xor al, al
+0x1411560f9: 4883c440       add rsp, 0x40
+0x1411560fd: 5b             pop rbx
+0x1411560fe: c3             ret 

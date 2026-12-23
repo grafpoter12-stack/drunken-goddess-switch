@@ -6,8 +6,9 @@
 TARGET      := drunken-goddess-switch
 APP_TITLE   := Drunken Goddess Switch
 APP_AUTHOR  := Clean-Room Homebrew Team
-APP_VERSION := 2.0.0-3d-ue5
+APP_VERSION := 2.1.0-3d-ue5
 GIT_SHA     := $(shell git rev-parse --short HEAD 2>/dev/null || echo dev)
+ICON_FLAG   := $(if $(wildcard private_assets/app_icon_256.jpg),--icon=private_assets/app_icon_256.jpg,)
 
 BUILD_DIR   := build
 CORE_SRCS   := \
@@ -68,7 +69,7 @@ switch:
 		-Wl,--gc-sections \
 		-o $(BUILD_DIR)/$(TARGET).elf
 	$(NACPTOOL) --create "$(APP_TITLE)" "$(APP_AUTHOR)" "$(APP_VERSION)" $(BUILD_DIR)/$(TARGET).nacp
-	$(ELF2NRO) $(BUILD_DIR)/$(TARGET).elf $(BUILD_DIR)/$(TARGET).nro --nacp=$(BUILD_DIR)/$(TARGET).nacp
+	$(ELF2NRO) $(BUILD_DIR)/$(TARGET).elf $(BUILD_DIR)/$(TARGET).nro --nacp=$(BUILD_DIR)/$(TARGET).nacp $(ICON_FLAG)
 	@ls -lh $(BUILD_DIR)/$(TARGET).nro
 
 clean:

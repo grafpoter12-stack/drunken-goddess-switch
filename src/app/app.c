@@ -338,6 +338,57 @@ static void handle_gameplay(DgsApp *app, const DgsInput *in, float dt_sec) {
     }
 
     app->femme_turn_timer = 0.0f;
+
+    /* Hand View overlay toggle (View Hand button from CP-07) */
+    if (app->game.battle_phase == BATTLE_PHASE_HAND_VIEW) {
+        if (dgs_input_pressed(in, ACT_CANCEL) || dgs_input_pressed(in, ACT_CONFIRM) ||
+            dgs_input_pressed(in, ACT_L1)) {
+            app->game.battle_phase = app->game.prev_battle_phase;
+            dgs_audio_trigger_sfx(&app->audio, SFX_UI_CANCEL);
+        }
+        return;
+    }
+
+    if (dgs_input_pressed(in, ACT_L1)) {
+        app->game.prev_battle_phase = app->game.battle_phase;
+        app->game.battle_phase = BATTLE_PHASE_HAND_VIEW;
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+        return;
+    }
+
+    /* Pre-Glass Bottle Shelf Lock-In & Reroll (CP-07 / CP-08 PC flow) */
+    if (app->game.battle_phase == BATTLE_PHASE_BOTTLE_DECK) {
+        if (in->touch_just_pressed && in->touch_y >= 540 && in->touch_x <= 260) {
+            if (dgs_game_reroll_shelf(&app->game)) {
+                dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+            }
+            return;
+        }
+        if (in->touch_just_pressed && in->touch_y >= 540 && in->touch_x >= 1020) {
+            if (dgs_game_lock_in_shelf(&app->game)) {
+                dgs_audio_trigger_sfx(&app->audio, SFX_GLASS_POUR);
+            }
+            return;
+        }
+        if (dgs_input_pressed(in, ACT_TRICK_BLESS)) {
+            if (dgs_game_reroll_shelf(&app->game)) {
+                dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+            }
+            return;
+        }
+        if (dgs_input_pressed(in, ACT_CONFIRM)) {
+            if (dgs_game_lock_in_shelf(&app->game)) {
+                dgs_audio_trigger_sfx(&app->audio, SFX_GLASS_POUR);
+            }
+            return;
+        }
+    }
+
+    if (dgs_input_pressed(in, ACT_R1)) {
+        app->trick_page = (app->trick_page + 1) & 1;
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+    }
+
     if (dgs_input_pressed(in, ACT_LEFT)) {
         dgs_game_select_glass_step(&app->game, -1);
         dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
@@ -360,44 +411,22 @@ static void handle_gameplay(DgsApp *app, const DgsInput *in, float dt_sec) {
             }
         }
     }
-    if (dgs_input_pressed(in, ACT_TRICK_CHECK)) {
-        if (dgs_game_use_card(&app->game, CARD_CHECK)) {
-            dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
-            app->last_card_used = CARD_CHECK;
-            app->turn_phase = TURN_ANIM_PLAYER;
-            app->turn_phase_timer = 0.0f;
-        }
-    }
-    if (dgs_input_pressed(in, ACT_TRICK_BLESS)) {
-        if (dgs_game_use_card(&app->game, CARD_BLESSING)) {
-            dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
-            app->last_card_used = CARD_BLESSING;
-            app->turn_phase = TURN_ANIM_PLAYER;
-            app->turn_phase_timer = 0.0f;
-        }
-    }
-    if (dgs_input_pressed(in, ACT_TRICK_SWAP)) {
-        if (dgs_game_use_card(&app->game, CARD_SWAP)) {
-            dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
-            app->last_card_used = CARD_SWAP;
-            app->turn_phase = TURN_ANIM_PLAYER;
-            app->turn_phase_timer = 0.0f;
-        }
-    }
-    if (dgs_input_pressed(in, ACT_TRICK_COOL)) {
-        if (dgs_game_use_card(&app->game, CARD_COOL_OFF)) {
-            dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
-            app->last_card_used = CARD_COOL_OFF;
-            app->turn_phase = TURN_ANIM_PLAYER;
-            app->turn_phase_timer = 0.0f;
-        }
-    }
-    if (dgs_input_pressed(in, ACT_TRICK_RULE)) {
-        if (dgs_game_use_card(&app->game, CARD_RULE_SHIFT)) {
-            dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
-            app->last_card_used = CARD_RULE_SHIFT;
-            app->turn_phase = TURN_ANIM_PLAYER;
-            app->turn_phase_timer = 0.0f;
+    {
+        int offset = app->trick_page ? 5 : 0;
+        const DgsAction card_acts[5] = {
+            ACT_TRICK_CHECK, ACT_TRICK_BLESS, ACT_TRICK_SWAP, ACT_TRICK_COOL, ACT_TRICK_RULE
+        };
+        for (int s = 0; s < 5; ++s) {
+            if (dgs_input_pressed(in, card_acts[s])) {
+                CardId cid = (CardId)(offset + s);
+                if (dgs_game_use_card(&app->game, cid)) {
+                    dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+                    app->last_card_used = (int)cid;
+                    app->turn_phase = TURN_ANIM_PLAYER;
+                    app->turn_phase_timer = 0.0f;
+                }
+                break;
+            }
         }
     }
     if (dgs_input_pressed(in, ACT_CONFIRM)) {

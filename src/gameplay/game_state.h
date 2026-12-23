@@ -28,6 +28,16 @@ typedef struct {
     /* Cards available this round */
     int card_charges[CARD_COUNT];
 
+    /* Hanging Bottle Shelf (pre-glass lock-in deck) + Challenge Bonus */
+    BattlePhase battle_phase;
+    BattlePhase prev_battle_phase;
+    DrinkType shelf_bottles[3];
+    int shelf_reroll_cost;
+    int challenge_base_points;
+    int challenge_special_bonus;
+    int challenge_type_mult_x10;
+    int challenge_total_bonus;
+
     /* Glasses on table */
     ShotGlass glasses[DGS_MAX_GLASSES];
     int glass_count;
@@ -56,6 +66,12 @@ int dgs_game_remaining_glasses(const GameSession *g);
 int dgs_game_unlocked_ending_count(const GameSession *g);
 
 /* Actions during Gameplay */
+bool dgs_game_reroll_shelf(GameSession *g);
+bool dgs_game_lock_in_shelf(GameSession *g);
+const char *dgs_drink_bottle_texture(DrinkType d);
+int dgs_drink_default_alcohol(DrinkType d);
+const char *dgs_card_texture(CardId c);
+
 bool dgs_game_select_glass_step(GameSession *g, int delta);
 bool dgs_game_use_card(GameSession *g, CardId card);
 bool dgs_game_drink_selected(GameSession *g);

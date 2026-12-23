@@ -48,6 +48,7 @@ typedef struct {
     int settings_cursor;
     int pause_cursor;
     int hub_cursor;
+    int trick_page; /* 0 = cards 0..4, 1 = cards 5..9 */
     bool reset_confirm_armed;
     bool should_exit;
     char save_path[256];

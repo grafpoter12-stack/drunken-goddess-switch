@@ -190,6 +190,16 @@ static void test_gameplay_rules_and_endings(void) {
     CHECK(dgs_game_inspect_painting(&g, 2), "Wrong painting order with Cursed Soul");
     CHECK(g.triggered_ending == ENDING_PANDORAS_BOX, "Pandora's Box triggered");
 
+    /* UE5 Limit calibration & Bottle Shelf (CP-07/08 parity) */
+    dgs_game_new_campaign(&g);
+    CHECK(g.player_limit == 15 && g.femme_limit == 6, "Lv1 UE5 alcohol limits (Player=15, Femme=6)");
+    CHECK(g.battle_phase == BATTLE_PHASE_BOTTLE_DECK, "Round starts on Hanging Bottle Shelf");
+    CHECK(g.challenge_total_bonus > 0, "Challenge Bonus computed for shelf bottles");
+    CHECK(dgs_game_reroll_shelf(&g), "Bottle Shelf reroll succeeds on Lv1 (free)");
+    CHECK(dgs_game_lock_in_shelf(&g) && g.battle_phase == BATTLE_PHASE_GLASS_SELECT, "Lock In pours glasses");
+    CHECK(CARD_COUNT == 10 && DRINK_COUNT == 12, "Full 10 cards & 12 UE5 drinks registered");
+    CHECK(dgs_game_use_card(&g, CARD_DOPING), "Doping card grants extra endurance charge");
+
     /* Hell Within */
     g.save.cursed_souls = 3;
     CHECK(dgs_game_enter_femme_room(&g) == ENDING_HELL_WITHIN, "Hell Within triggered with 3 cursed souls");
@@ -401,7 +411,16 @@ static void test_sequential_turn_and_hub_explore(void) {
     dgs_input_init(&in);
     dgs_app_transition(&app, APP_STATE_GAMEPLAY);
 
-    /* Ensure player action transitions sequentially PLAYER -> FEMME/IDLE without overlap */
+    /* Shelf Lock In -> Drink sequentially PLAYER -> FEMME/IDLE without overlap */
+    CHECK(app.game.battle_phase == BATTLE_PHASE_BOTTLE_DECK, "Gameplay starts on Hanging Bottle Shelf");
+    dgs_input_begin_frame(&in, ACT_CONFIRM, true);
+    dgs_app_update(&app, &in, 0.016f);
+    CHECK(app.game.battle_phase == BATTLE_PHASE_GLASS_SELECT, "First Confirm locks in Bottle Shelf");
+
+    /* Release A before pressing A again to drink */
+    dgs_input_begin_frame(&in, 0u, true);
+    dgs_app_update(&app, &in, 0.016f);
+
     dgs_input_begin_frame(&in, ACT_CONFIRM, true);
     dgs_app_update(&app, &in, 0.016f);
     CHECK(app.turn_phase == TURN_ANIM_PLAYER, "drink starts TURN_ANIM_PLAYER first");

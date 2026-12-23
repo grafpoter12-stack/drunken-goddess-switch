@@ -1,0 +1,52 @@
+{
+  "id": "battle_flow_full",
+  "title": "New Game -> Lock In Bottles -> Glass Selection -> Drink -> Pause/Menu",
+  "duration_sec": 54.0,
+  "launch_args": ["-windowed", "-ResX=1280", "-ResY=720"],
+  "steps": [
+    {"at_sec": 9.5, "action": "click", "x": 640, "y": 360},
+    {"at_sec": 12.5, "action": "click", "x": 1170, "y": 700},
+    {"at_sec": 14.5, "action": "click", "x": 1170, "y": 700},
+    {"at_sec": 18.0, "action": "click", "x": 640, "y": 455},
+    {"at_sec": 24.5, "action": "click", "x": 1170, "y": 700},
+    {"at_sec": 27.0, "action": "key", "keysym": "0xff0d", "hold_sec": 0.1},
+    {"at_sec": 28.5, "action": "click", "x": 640, "y": 500},
+    {
+      "at_sec": 30.5,
+      "action": "move",
+      "x": 1160,
+      "y": 575,
+      "checkpoint_id": "CP-08_BOTTLE_DECK",
+      "label": "Bottle deck before clicking Lock In"
+    },
+    {"at_sec": 31.0, "action": "click", "x": 1160, "y": 575},
+    {"at_sec": 33.5, "action": "click", "x": 640, "y": 500},
+    {
+      "at_sec": 36.5,
+      "action": "move",
+      "x": 640,
+      "y": 420,
+      "checkpoint_id": "CP-09_GLASS_SHUFFLE_OR_SELECT",
+      "label": "After Lock In (3 glasses on counter)"
+    },
+    {"at_sec": 39.5, "action": "click", "x": 640, "y": 500},
+    {
+      "at_sec": 42.0,
+      "action": "move",
+      "x": 640,
+      "y": 430,
+      "checkpoint_id": "CP-10_GLASS_SELECT_VIEW",
+      "label": "Glass selection / Player turn view"
+    },
+    {"at_sec": 43.0, "action": "click", "x": 640, "y": 430},
+    {"at_sec": 46.5, "action": "key", "keysym": "0xff1b", "hold_sec": 0.1},
+    {
+      "at_sec": 49.0,
+      "action": "move",
+      "x": 640,
+      "y": 360,
+      "checkpoint_id": "CP-11_PAUSE_OR_AFTER_DRINK",
+      "label": "In-game Pause Menu or Post-Drink view"
+    }
+  ]
+}

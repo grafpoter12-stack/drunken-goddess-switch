@@ -103,45 +103,130 @@ static void render_gameplay_hud(const DgsApp *app, DgsRenderer3D *r, const DgsLo
     float p_ratio = (float)g->player_intox / (float)(g->player_limit > 0 ? g->player_limit : 100);
     dgs_r3d_vignette_intox(r, p_ratio > 1.0f ? 1.0f : p_ratio, app->state_time);
 
-    /* WB_MainGame: Top-left GameMenuOpenButton (POSEMENU) + CurrentFamRule badge */
-    dgs_r3d_draw_sprite(r, "POSEMENU", 26, 16, 62, 38, COL_WHITE);
-    dgs_r3d_text(r, 94, 24, 1, COL_CREAM, "[+]");
+    /* Wooden Scoreboard (right side, matches CP-07 BP_Board / WB_MainGame_Board_Score) */
+    dgs_r3d_draw_sprite(r, "T_Board01_C", 826, 178, 198, 188, dgs_rgba(240, 228, 220, 240));
+    dgs_r3d_rect_fill(r, 850, 212, 150, 120, dgs_rgba(16, 14, 22, 236));
+    dgs_r3d_text_center(r, 888, 220, 1, COL_CRIMSON, (lang == LANG_RU) ? "Фамм" : "Femme");
+    dgs_r3d_text_center(r, 962, 220, 1, COL_CREAM, (lang == LANG_RU) ? "Ты" : "You");
+    char fnum[16], fmax[16], pnum[16], pmax[16];
+    snprintf(fnum, sizeof(fnum), "%d", g->femme_intox);
+    snprintf(fmax, sizeof(fmax), "%d", g->femme_limit);
+    snprintf(pnum, sizeof(pnum), "%d", g->player_intox);
+    snprintf(pmax, sizeof(pmax), "%d", g->player_limit);
+    dgs_r3d_text_center(r, 888, 246, 3, COL_WHITE, fnum);
+    dgs_r3d_text_center(r, 962, 246, 3, COL_WHITE, pnum);
+    dgs_r3d_text_center(r, 888, 294, 2, COL_GOLD, fmax);
+    dgs_r3d_text_center(r, 962, 294, 2, COL_CREAM, pmax);
 
-    /* Rule Plaque (left top under Pause icon) */
-    dgs_r3d_draw_sprite(r, "Bacchus_GUI_09_BOARDlayout_02_rule01", 26, 64, 132, 130, COL_WHITE);
-    dgs_r3d_draw_sprite(r, "Bacchus_GUI_01_DaialogueBASE-02_Fam_Obi", 20, 198, 224, 30, COL_WHITE);
-    dgs_r3d_text(r, 34, 203, 1, COL_WHITE, dgs_rule_name(g->active_rule, lang));
+    /* Candles / Lives indicator below Scoreboard */
+    for (int c = 0; c < g->max_candles; c++) {
+        DgsColor ctint = (c < g->candles) ? COL_GOLD : dgs_rgba(80, 72, 88, 120);
+        dgs_r3d_draw_sprite(r, "T_Candle1_C", 856 + c * 32, 336, 26, 26, ctint);
+    }
 
-    /* WB_MainGame: Left-middle WB_Coin ribbon */
-    dgs_r3d_draw_sprite(r, "Bacchus_GUI_08_Money_Money_obi", -12, 238, 244, 62, COL_WHITE);
+    /* Top-Left MENU + active Rule badge + Coin plaque (CP-07 match) */
+    dgs_r3d_draw_sprite(r, "POSEMENU", 24, 16, 62, 38, COL_WHITE);
+    dgs_r3d_text(r, 92, 24, 1, COL_CREAM, tr(loc, app, "SYS_05BTN_MNU_000", "Меню [+]", "MENU [+]"));
+
+    static const char *rule_icons[8] = {
+        "RuleIcon_01", "RuleIcon_02", "RuleIcon_03", "RuleIcon_05",
+        "RuleIcon_06", "RuleIcon_08", "RuleIcon_09", "RuleIcon_10"
+    };
+    dgs_r3d_draw_sprite(r, rule_icons[(int)g->active_rule & 7], 24, 62, 64, 64, COL_WHITE);
+    dgs_r3d_draw_sprite(r, "Bacchus_GUI_01_DaialogueBASE-02_Fam_Obi", 92, 74, 188, 28, COL_WHITE);
+    dgs_r3d_text(r, 102, 78, 1, COL_WHITE, dgs_rule_name(g->active_rule, lang));
+
+    dgs_r3d_draw_sprite(r, "Bacchus_GUI_08_Money_Money_obi", -10, 212, 246, 56, COL_WHITE);
     char coins_txt[32];
     snprintf(coins_txt, sizeof(coins_txt), "%d", g->save.coins);
-    dgs_r3d_text(r, 42, 256, 2, COL_GOLD, coins_txt);
+    dgs_r3d_text(r, 42, 228, 2, COL_GOLD, coins_txt);
+    dgs_r3d_draw_sprite(r, "Bacchus_GUI_06_HandUI_OK-Cancel-01_normal_Hand_money_coin", 184, 212, 54, 54, COL_WHITE);
 
-    /* Top-center / Top-right: Player & Femme Alcohol Gauges + Round Obi */
-    dgs_r3d_draw_sprite(r, "Bacchus_GUI_01_DaialogueBASE-01_DialogueBox", 256, 10, 340, 68, dgs_rgba(255, 255, 255, 228));
-    char plbl[64];
-    snprintf(plbl, sizeof(plbl), "%s: %d/%d%%  (%d/%d)",
-             (lang == LANG_RU) ? "Игрок" : "Player",
-             g->player_intox, g->player_limit, g->candles, g->max_candles);
-    dgs_r3d_text(r, 276, 20, 1, COL_CREAM, plbl);
-    draw_ue5_gauge(r, 276, 46, 300, 18, g->player_intox, g->player_limit, false);
+    /* Top-right Story Level, Round & Turn ribbon (CP-07 match) */
+    dgs_r3d_draw_sprite(r, "T_MainGame_BeforeStart_V2_Obi", 924, 140, 342, 34, COL_WHITE);
+    char rbuf[64];
+    snprintf(rbuf, sizeof(rbuf), "%s %d   %s %d",
+             tr(loc, app, "SYS_05BTN_MNU_015", "Уровень", "Level"), g->save.story_level,
+             (lang == LANG_RU) ? "Раунд" : "Round", g->round_number);
+    dgs_r3d_text_center(r, 1095, 147, 1, COL_BG_CLEAR, rbuf);
+    char tbuf[32];
+    snprintf(tbuf, sizeof(tbuf), "%s %d", (lang == LANG_RU) ? "Ход" : "Turn", app->game.round_number);
+    dgs_r3d_text_center(r, 1095, 184, 1, COL_CREAM, tbuf);
 
-    dgs_r3d_draw_sprite(r, "Bacchus_GUI_01_DaialogueBASE-01_DialogueBox", 684, 10, 340, 68, dgs_rgba(255, 255, 255, 228));
-    char flbl[64];
-    snprintf(flbl, sizeof(flbl), "Femme: %d/%d%%",
-             g->femme_intox, g->femme_limit);
-    dgs_r3d_text(r, 704, 20, 1, COL_CRIMSON, flbl);
-    draw_ue5_gauge(r, 704, 46, 300, 18, g->femme_intox, g->femme_limit, true);
+    /* Right-side [L1] View Hand pill matching CP-07 "Проверить руку" */
+    draw_ue5_button(r, 1044, 276, 222, 46, g->battle_phase == BATTLE_PHASE_HAND_VIEW,
+                    "Base_Button_Normal_", "Base_Button_Hovered_",
+                    tr(loc, app, "SYS_05BTN_ING_091", "[L] Проверить руку", "[L] View Hand"), 1);
 
-    /* Top-right RoundTurnCount ribbon */
-    dgs_r3d_draw_sprite(r, "T_MainGame_BeforeStart_V2_Obi", 1044, 16, 220, 36, COL_WHITE);
-    char rbuf[48];
-    snprintf(rbuf, sizeof(rbuf), "%s %d  Lv.%d",
-             (lang == LANG_RU) ? "Раунд" : "Round", g->round_number, g->save.story_level);
-    dgs_r3d_text_center(r, 1154, 24, 1, COL_WHITE, rbuf);
+    /* Hand View full card catalog modal */
+    if (g->battle_phase == BATTLE_PHASE_HAND_VIEW) {
+        dgs_r3d_rect_fill(r, 70, 82, 1140, 560, dgs_rgba(12, 8, 18, 240));
+        dgs_r3d_rect_outline(r, 70, 82, 1140, 560, 2, COL_CRIMSON);
+        dgs_r3d_text_center(r, 640, 102, 2, COL_GOLD,
+                            tr(loc, app, "SYS_05BTN_ING_020", "ХМЕЛЬНОЙ ТРЮК — РУКА", "DRUNKEN DECEPTION — HAND"));
+        for (int i = 0; i < CARD_COUNT; i++) {
+            int col = i % 5;
+            int row = i / 5;
+            int cx = 104 + col * 218;
+            int cy = 148 + row * 216;
+            DgsColor tint = g->card_charges[i] > 0 ? COL_WHITE : dgs_rgba(120, 115, 130, 140);
+            dgs_r3d_draw_sprite(r, dgs_card_texture((CardId)i), cx + 52, cy, 90, 158, tint);
+            char clbl[48];
+            snprintf(clbl, sizeof(clbl), "%s (x%d)", dgs_card_name((CardId)i, lang), g->card_charges[i]);
+            dgs_r3d_text_center(r, cx + 97, cy + 164, 1, g->card_charges[i] > 0 ? COL_CREAM : COL_DIM_TEXT, clbl);
+        }
+        draw_ue5_button(r, 500, 586, 280, 44, true, "Base_Button_Normal_", "Base_Button_Hovered_",
+                        tr(loc, app, "SYS_05BTN_MNU_014", "[B] Назад", "[B] Back"), 1);
+        return;
+    }
+
+    /* Pre-Glass Hanging Bottle Shelf + Challenge Bonus (CP-07 / CP-08 PC flow) */
+    if (g->battle_phase == BATTLE_PHASE_BOTTLE_DECK) {
+        dgs_r3d_draw_sprite(r, "T_ChainShelf01_C", 498, 94, 24, 210, COL_WHITE);
+        dgs_r3d_draw_sprite(r, "T_ChainShelf01_C", 758, 94, 24, 210, COL_WHITE);
+        dgs_r3d_draw_sprite(r, "T_Shelf01_C", 488, 294, 304, 24, COL_WHITE);
+        for (int i = 0; i < 3; i++) {
+            DrinkType dt = g->shelf_bottles[i];
+            int bx = 524 + i * 86;
+            int abv = dgs_drink_default_alcohol(dt);
+            char abv_s[16];
+            snprintf(abv_s, sizeof(abv_s), "%d", abv);
+            dgs_r3d_text_center(r, bx + 28, 174, 3, COL_CREAM, abv_s);
+            dgs_r3d_draw_sprite(r, dgs_drink_bottle_texture(dt), bx, 212, 56, 86, COL_WHITE);
+        }
+
+        /* Challenge Bonus bottom panel matching CP-07 */
+        dgs_r3d_draw_sprite(r, "Bacchus_GUI_02_DaialogueSUB_DialogueBox_sub", 320, 492, 640, 176, dgs_rgba(24, 18, 28, 242));
+        dgs_r3d_rect_fill(r, 456, 480, 368, 36, dgs_rgba(222, 24, 108, 240));
+        dgs_r3d_text_center(r, 640, 488, 1, COL_WHITE,
+                            tr(loc, app, "SYS_05BTN_ING_010", "Бонус за челлендж", "Challenge Bonus"));
+        char c1[64], c2[64], c3[64], c4[32];
+        snprintf(c1, sizeof(c1), "%s : %d", tr(loc, app, "SYS_05BTN_ING_011", "Базовые очки", "Base Score"), g->challenge_base_points);
+        snprintf(c2, sizeof(c2), "%s : %d", tr(loc, app, "SYS_05BTN_ING_013", "Особый напиток", "House Special"), g->challenge_special_bonus);
+        snprintf(c3, sizeof(c3), "%s : x%.1f", tr(loc, app, "SYS_05BTN_ING_012", "Одного типа", "Type Bonus"), g->challenge_type_mult_x10 / 10.0f);
+        snprintf(c4, sizeof(c4), "+ %d", g->challenge_total_bonus);
+        dgs_r3d_text(r, 364, 538, 1, COL_CREAM, c1);
+        dgs_r3d_text(r, 364, 586, 1, COL_CREAM, c2);
+        dgs_r3d_text(r, 584, 538, 1, COL_CREAM, c3);
+        dgs_r3d_text(r, 822, 560, 2, COL_WHITE, c4);
+
+        /* Left [Y] Reroll / Right [A] Lock In */
+        char reroll_lbl[48];
+        snprintf(reroll_lbl, sizeof(reroll_lbl), "[Y] %s (%d)",
+                 tr(loc, app, "SYS_05BTN_ING_000", "Замена", "Change"), g->shelf_reroll_cost);
+        draw_ue5_button(r, 20, 568, 250, 74, false, "Base_Button_Normal_", "Base_Button_Hovered_", reroll_lbl, 1);
+
+        dgs_r3d_rect_fill(r, 1004, 548, 266, 72, dgs_rgba(222, 24, 108, 240));
+        char play_lbl[48];
+        snprintf(play_lbl, sizeof(play_lbl), "[A] %s", tr(loc, app, "SYS_05BTN_ING_001", "Играть", "Lock In"));
+        dgs_r3d_text_center(r, 1137, 572, 2, COL_WHITE, play_lbl);
+        return;
+    }
 
     /* Glass selection strip (SelectGlassGuide) using original torn button ribbons */
+    dgs_r3d_draw_sprite(r, "Bacchus_GUI_09_BOARDlayout_02_rule01", 498, 52, 284, 34, dgs_rgba(24, 18, 28, 210));
+    dgs_r3d_text_center(r, 640, 60, 1, COL_GOLD, tr(loc, app, "SYS_BATTLE_GRASSCHOSEN", "Выбирай", "Choose"));
+
     int n = g->glass_count;
     int gw = 114;
     int gx0 = 640 - (n * gw) / 2;
@@ -154,8 +239,8 @@ static void render_gameplay_hud(const DgsApp *app, DgsRenderer3D *r, const DgsLo
             dgs_r3d_text_center(r, bx + (gw - 8) / 2, by + 9, 1, COL_DIM_TEXT, "---");
         } else if (g->glasses[i].revealed) {
             char lbuf[32];
-            snprintf(lbuf, sizeof(lbuf), "%s %d%%", dgs_drink_name(g->glasses[i].type, lang), g->glasses[i].abv);
-            DgsColor lc = (g->glasses[i].abv == 0) ? COL_CYAN : (g->glasses[i].abv >= 60 ? COL_CRIMSON : COL_GOLD);
+            snprintf(lbuf, sizeof(lbuf), "%s %+d", dgs_drink_name(g->glasses[i].type, lang), g->glasses[i].abv);
+            DgsColor lc = (g->glasses[i].abv <= 0) ? COL_CYAN : (g->glasses[i].abv >= 5 ? COL_CRIMSON : COL_GOLD);
             dgs_r3d_draw_sprite(r, sel ? "title03_Button_Hovered_" : "title03_Button_Normal_", bx, by, gw - 8, 36, COL_WHITE);
             dgs_r3d_text_center(r, bx + (gw - 8) / 2, by + 9, 1, lc, lbuf);
         } else {
@@ -186,30 +271,26 @@ static void render_gameplay_hud(const DgsApp *app, DgsRenderer3D *r, const DgsLo
     }
     dgs_r3d_text_center(r, 640, 526, 1, COL_CREAM, phase_msg);
 
-    /* Bottom Trick Card Strip — portrait 452x800 UE5 card aspect ratio (64x112) */
-    static const char *card_icons[CARD_COUNT] = {
-        "T_CARD_I_00_Check_010_LEVEL1",
-        "T_CARD_I_01_Demonblessing_090_LEVEL1",
-        "T_CARD_I_01_Resetshot_100_LEVEL1",
-        "T_CARD_I_01_Cooldown_030_LEVEL1",
-        "T_CARD_I_01_Madnessbell_060_LEVEL1"
-    };
-    static const char *card_btns[CARD_COUNT] = { "X", "Y", "L", "R", "ZR" };
+    /* Bottom Trick Card Strip — paginated 5 slots [R] flips page (all 10 UE5 cards accessible) */
+    static const char *card_btns[5] = { "X", "Y", "L", "R", "ZR" };
+    int offset = app->trick_page ? 5 : 0;
     int cw = 180;
-    int cx0 = 640 - (CARD_COUNT * cw) / 2;
-    for (int i = 0; i < CARD_COUNT; i++) {
-        int px = cx0 + i * cw + 6;
+    int cx0 = 640 - (5 * cw) / 2;
+    for (int s = 0; s < 5; s++) {
+        int i = offset + s;
+        int px = cx0 + s * cw + 6;
         int py = 584;
         int avail = g->card_charges[i];
         DgsColor c_tint = avail > 0 ? COL_WHITE : dgs_rgba(120, 115, 130, 150);
-        dgs_r3d_draw_sprite(r, card_icons[i], px + 4, py + 4, 62, 110, c_tint);
+        dgs_r3d_draw_sprite(r, dgs_card_texture((CardId)i), px + 4, py + 4, 62, 110, c_tint);
         dgs_r3d_draw_sprite(r, avail > 0 ? "title03_Button_Normal_" : "Base_Button_Normal_",
                             px + 70, py + 14, 102, 42, c_tint);
         char ctop[24];
-        snprintf(ctop, sizeof(ctop), "[%s] x%d", card_btns[i], avail);
+        snprintf(ctop, sizeof(ctop), "[%s] x%d", card_btns[s], avail);
         dgs_r3d_text_center(r, px + 121, py + 25, 1, avail > 0 ? COL_GOLD : COL_DIM_TEXT, ctop);
         dgs_r3d_text(r, px + 72, py + 66, 1, avail > 0 ? COL_CREAM : COL_DIM_TEXT, dgs_card_name((CardId)i, lang));
     }
+    dgs_r3d_text(r, 1112, 652, 1, COL_GOLD, app->trick_page ? "[R1] 6-10" : "[R1] 1-5");
     (void)loc;
 }
 
@@ -270,46 +351,50 @@ static void render_bar_hub_hud(const DgsApp *app, DgsRenderer3D *r, const DgsLoc
 static void render_main_menu_hud(const DgsApp *app, DgsRenderer3D *r, const DgsLocBank *loc) {
     Language lang = app->game.save.settings.language;
 
-    /* Subtle dark atmospheric gradient veil so video door "Pandemonium" glows behind logo */
-    dgs_r3d_rect_fill(r, 0, 0, 1280, 720, dgs_rgba(8, 4, 12, 55));
+    /* Subtle dark atmospheric gradient veil + ornate crimson/gold border matching WB_Title */
+    dgs_r3d_rect_fill(r, 0, 0, 1280, 720, dgs_rgba(8, 4, 12, 65));
+    dgs_r3d_rect_outline(r, 12, 12, 1256, 696, 3, dgs_rgba(175, 135, 92, 175));
+    dgs_r3d_rect_outline(r, 20, 20, 1240, 680, 1, dgs_rgba(222, 24, 108, 120));
 
-    /* WB_Title: Centered official logo (1876x1056 -> 520x292 at y=28) */
-    dgs_r3d_draw_sprite(r, "BACCHUS_logo_mihon_EN", 380, 26, 520, 292, COL_WHITE);
+    /* Top-left version badge & Top-right Delete Save pill (matches main_21.png PC capture) */
+    dgs_r3d_text(r, 34, 30, 1, COL_CREAM, DGS_UE5_BANNER_VERSION);
+    dgs_r3d_rect_fill(r, 1018, 28, 232, 34, dgs_rgba(14, 10, 18, 210));
+    dgs_r3d_rect_outline(r, 1018, 28, 232, 34, 1, COL_DIM_TEXT);
+    dgs_r3d_text_center(r, 1134, 36, 1, COL_CREAM,
+                        tr(loc, app, "SYS_05BTN_TTL_070", "Удалить сохранение", "Delete Save Data"));
 
-    const char *m_ru[6] = {
-        "Новая игра", "Продолжить", "Обзор бара 3D",
-        app->game.save.showdowns_99_unlocked ? "99 Поединков" : "99 (Закрыт)",
-        "Настройки", "Выход"
+    /* WB_Title: Centered official logo */
+    dgs_r3d_draw_sprite(r, "BACCHUS_logo_mihon_EN", 390, 22, 500, 280, COL_WHITE);
+
+    const char *m_labels[6] = {
+        tr(loc, app, "SYS_05BTN_TTL_000", "Новая игра", "New Game"),
+        tr(loc, app, "SYS_05BTN_TTL_010", "Продолжить", "Continue"),
+        (lang == LANG_RU) ? "Обзор бара 3D" : "Explore Bar 3D",
+        app->game.save.showdowns_99_unlocked
+            ? tr(loc, app, "SYS_05BTN_TTL_005", "99 поединков в аду", "99 Showdowns in Hell")
+            : ((lang == LANG_RU) ? "99 (Закрыт)" : "99 (Locked)"),
+        tr(loc, app, "SYS_05BTN_TTL_020", "Настройки", "Settings"),
+        tr(loc, app, "SYS_05BTN_TTL_030", "Выход из игры", "Quit Game")
     };
-    const char *m_en[6] = {
-        "New Game", "Continue", "Explore Bar 3D",
-        app->game.save.showdowns_99_unlocked ? "99 Showdowns" : "99 (Locked)",
-        "Settings", "Exit"
-    };
 
-    /* WB_Title VerticalBox_0 layout: centered button column y=332..650 */
+    /* Centered WB_Title stack with crimson/magenta active pill focus highlight */
     for (int i = 0; i < 6; i++) {
-        int y = 332 + i * 52;
+        int y = 324 + i * 50;
         bool sel = (i == app->menu_cursor);
-        const char *label = (lang == LANG_RU) ? m_ru[i] : m_en[i];
-        if (i == 0 && lang == LANG_EN) {
-            /* Official New Game sprite already contains stylized NEW GAME text! */
-            dgs_r3d_draw_sprite(r, sel ? "Bacchus_GUI_16_Title_NEWGAME_Button_Hovered"
-                                       : "Bacchus_GUI_16_Title_NEWGAME_Button_Normal",
-                                465, y, 350, 50, COL_WHITE);
+        if (sel) {
+            dgs_r3d_rect_fill(r, 455, y + 3, 370, 42, dgs_rgba(224, 24, 108, 235));
         } else {
-            draw_ue5_button(r, 465, y, 350, 50, sel, "title03_Button_Normal_", "title03_Button_Hovered_", label, 2);
+            dgs_r3d_rect_fill(r, 465, y + 4, 350, 40, dgs_rgba(14, 10, 20, 145));
         }
+        dgs_r3d_text_center(r, 640, y + 13, 2, sel ? COL_WHITE : COL_CREAM, m_labels[i]);
     }
 
-    /* Discrete WB_Title footer: ©Alliance Arts + language/mute toggles */
-    dgs_r3d_text(r, 34, 682, 1, COL_DIM_TEXT,
-                 tr(loc, app, "SYS_COPYRIGHT", "©Alliance Arts Inc. / Порт Switch", "©Alliance Arts Inc. / Switch Port"));
-    char rfoot[96];
-    snprintf(rfoot, sizeof(rfoot), "[Y] %s   [X] %s   [-] Diag",
-             (lang == LANG_RU) ? "Язык: RU" : "Lang: EN",
-             app->game.save.settings.muted ? "Muted" : "Audio");
-    dgs_r3d_text(r, 980, 682, 1, COL_DIM_TEXT, rfoot);
+    /* Bottom-left community links bar & Bottom-right copyright + toggles matching WB_Title */
+    dgs_r3d_text(r, 34, 650, 1, COL_DIM_TEXT,
+                 (lang == LANG_RU)
+                     ? "Discord   |   X (Twitter)   |   Сообщить об ошибке   |   АВТОРЫ   |   [Y] Язык  [X] Звук  [-] Diag"
+                     : "Discord   |   X (Twitter)   |   Report a Bug   |   CREDITS   |   [Y] Lang  [X] Sound  [-] Diag");
+    dgs_r3d_text(r, 1018, 668, 1, COL_DIM_TEXT, "©Alliance Arts Inc.");
 }
 
 static void render_settings_hud(const DgsApp *app, DgsRenderer3D *r) {
@@ -520,11 +605,26 @@ void dgs_ui3d_render(const DgsApp *app, DgsRenderer3D *r,
     switch (app->state) {
         case APP_STATE_BOOT:
         case APP_STATE_LOADING:
-            if (!vp_overlay || !dgs_video_has_frame(vp_overlay)) {
-                dgs_r3d_draw_sprite(r, "AA_logo", 350, 260, 580, 170, COL_WHITE);
+            if (app->state == APP_STATE_BOOT &&
+                (app->state_time < 3.6f || !vp_overlay || !dgs_video_has_frame(vp_overlay))) {
+                /* WB_Boot official Hell's Bar alcohol notice observed on PC capture frame_06.png */
+                dgs_r3d_rect_fill(r, 0, 0, 1280, 720, dgs_rgba(8, 5, 14, 232));
+                dgs_r3d_draw_sprite(r, "Bacchus_GUI_02_DaialogueSUB_DialogueBox_sub", 150, 110, 980, 460, COL_WHITE);
+                dgs_r3d_draw_sprite(r, "Bacchus_GUI_01_DaialogueBASE-02_Fam_Obi", 320, 92, 640, 48, COL_WHITE);
+                dgs_r3d_text_center(r, 640, 106, 2, COL_WHITE,
+                                    tr(loc, app, "SYS_ATTENTION_010",
+                                       "Просьба от адского бара",
+                                       "A Request from Hell's Bar"));
+                dgs_r3d_text_center(r, 640, 220, 1, COL_CREAM,
+                                    tr(loc, app, "SYS_ATTENTION_020",
+                                       "В этой игре присутствуют сцены с алкоголем и его употреблением.\n"
+                                       "Адского алкоголя можно пить сколько угодно, но в жизни пейте умеренно.",
+                                       "This game contains depictions of alcohol and drinking.\n"
+                                       "Enjoy Hell's liquor freely, but drink moderately in real life."));
+                dgs_r3d_draw_sprite(r, "AA_logo", 490, 470, 300, 88, dgs_rgba(255, 255, 255, 210));
             }
             draw_ue5_button(r, 980, 646, 264, 48, true, "Base_Button_Normal_", "Base_Button_Hovered_",
-                            (app->game.save.settings.language == LANG_RU) ? "[A] Пропустить" : "[A] Skip", 1);
+                            tr(loc, app, "SYS_05BTN_EVT_000", "[A] Пропустить", "[A] Skip"), 1);
             break;
         case APP_STATE_MAIN_MENU:
             render_main_menu_hud(app, r, loc);

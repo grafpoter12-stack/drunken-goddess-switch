@@ -1,0 +1,114 @@
+[
+  {
+    "t_sec": 9.799,
+    "at_sec": 9.5,
+    "action": "click",
+    "x": 640,
+    "y": 360
+  },
+  {
+    "t_sec": 12.858,
+    "at_sec": 12.5,
+    "action": "click",
+    "x": 1170,
+    "y": 700
+  },
+  {
+    "t_sec": 15.059,
+    "at_sec": 14.5,
+    "action": "click",
+    "x": 1170,
+    "y": 700
+  },
+  {
+    "t_sec": 18.232,
+    "at_sec": 17.5,
+    "action": "move",
+    "x": 640,
+    "y": 465,
+    "checkpoint_id": "CP-03_MAIN_TITLE",
+    "label": "Main Menu focused on New Game"
+  },
+  {
+    "t_sec": 18.232,
+    "at_sec": 18.0,
+    "action": "click",
+    "x": 640,
+    "y": 465
+  },
+  {
+    "t_sec": 20.536,
+    "at_sec": 20.5,
+    "action": "move",
+    "x": 430,
+    "y": 380,
+    "checkpoint_id": "CP-04_DIFFICULTY_SELECT",
+    "label": "Difficulty Select (Normal vs Hard)",
+    "expected_ui": [
+      "Normal",
+      "Hard"
+    ]
+  },
+  {
+    "t_sec": 21.357,
+    "at_sec": 21.0,
+    "action": "click",
+    "x": 430,
+    "y": 380
+  },
+  {
+    "t_sec": 23.588,
+    "at_sec": 23.5,
+    "action": "move",
+    "x": 640,
+    "y": 360,
+    "checkpoint_id": "CP-05_PROLOGUE_OR_START",
+    "label": "After selecting Normal difficulty"
+  },
+  {
+    "t_sec": 25.313,
+    "at_sec": 25.0,
+    "action": "click",
+    "x": 1170,
+    "y": 700
+  },
+  {
+    "t_sec": 27.5,
+    "at_sec": 27.0,
+    "action": "key",
+    "keysym": "0xff0d",
+    "hold_sec": 0.1
+  },
+  {
+    "t_sec": 29.195,
+    "at_sec": 29.0,
+    "action": "click",
+    "x": 640,
+    "y": 360
+  },
+  {
+    "t_sec": 32.775,
+    "at_sec": 32.0,
+    "action": "move",
+    "x": 640,
+    "y": 360,
+    "checkpoint_id": "CP-06_BAR_GAMEPLAY",
+    "label": "First Bar / Dialogue / Table view"
+  },
+  {
+    "t_sec": 34.148,
+    "at_sec": 34.0,
+    "action": "key",
+    "keysym": "0xff0d",
+    "hold_sec": 0.1
+  },
+  {
+    "t_sec": 35.552,
+    "at_sec": 35.2,
+    "action": "move",
+    "x": 640,
+    "y": 360,
+    "checkpoint_id": "CP-07_BAR_AFTER_ENTER",
+    "label": "Bar state after advancing dialogue"
+  }
+]

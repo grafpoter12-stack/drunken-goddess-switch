@@ -19,10 +19,18 @@ const char *dgs_state_name(AppState st) {
 
 const char *dgs_rule_name(RuleId r, Language lang) {
     static const char *ru[RULE_COUNT] = {
-        "Стандарт", "Двойной удар", "Слепой налив", "Зеркальный тост", "Высокие ставки"
+        "Дабл", "Дабл (Удвоение)", "Слепой налив", "Зеркальный тост", "Высокие ставки",
+        "Трипл", "Запивка", "Хеллспиритус", "Адская семёрка", "Астакила",
+        "Трюк хаоса", "Внезапная смерть", "Туман в голове", "Армагеддон", "Указ демона",
+        "Финальный приговор", "Похмелье", "Слепая тасовка", "Благословение Фамм", "Запрет",
+        "Налог на трюки"
     };
     static const char *en[RULE_COUNT] = {
-        "Standard", "Double Down", "Blind Pour", "Mirror Toast", "High Stakes"
+        "Double", "Double Down", "Blind Pour", "Mirror Toast", "High Stakes",
+        "Triple", "Water Chaser", "Hellspirytus", "Inferno Seven", "Astaquila",
+        "Chaos Trick", "Sudden Death", "Brain Fog", "Armageddon", "Demon's Decree",
+        "Last Call", "Hangover", "Blind Shuffle", "Femme's Blessing", "Prohibition",
+        "Trick Tax"
     };
     if ((int)r < 0 || r >= RULE_COUNT) return "?";
     return lang == LANG_RU ? ru[r] : en[r];
@@ -30,23 +38,27 @@ const char *dgs_rule_name(RuleId r, Language lang) {
 
 const char *dgs_card_name(CardId c, Language lang) {
     static const char *ru[CARD_COUNT] = {
-        "Проверка", "Благосл.x2", "Обмен", "Охладиться", "Смена прав."
+        "Проверка", "Благосл.x2", "Сброс-шот", "Охлаждение", "Колокол",
+        "Две руки", "Прорыв", "Допинг", "Рай и ад", "Рвот. поцелуй"
     };
     static const char *en[CARD_COUNT] = {
-        "Check", "Bless x2", "Swap", "Cool Off", "Rule Shift"
+        "Check", "Bless x2", "Reset Shot", "Cool Off", "Madness Bell",
+        "Double-Fist", "Breakthrough", "Doping", "Heaven/Hell", "Pukey Kiss"
     };
     if ((int)c < 0 || c >= CARD_COUNT) return "?";
     return lang == LANG_RU ? ru[c] : en[c];
 }
 
 const char *dgs_drink_name(DrinkType d, Language lang) {
-    static const char *ru[6] = {
-        "Вода", "Лёгкий", "Средний", "Крепкий", "Абсент", "Духовный"
+    static const char *ru[DRINK_COUNT] = {
+        "Вода", "Хеллмот", "Люцифабсент", "Хеллтекила", "Сатаводка", "Хеллспиритус",
+        "Бельфемёд", "Асморетто", "Мамонтро", "Левиавит", "Вельзебурбон", "Астакила"
     };
-    static const char *en[6] = {
-        "Water", "Light", "Medium", "Strong", "Absinthe", "Spirit"
+    static const char *en[DRINK_COUNT] = {
+        "Water", "Hellmouth", "Lucifabsinthe", "Hellquila", "Satavodka", "Hellspirytus",
+        "Belphemead", "Asmoretto", "Mammotreau", "Leviavit", "Beelzebourbon", "Astaquila"
     };
-    if ((int)d < 0 || d > 5) return "?";
+    if ((int)d < 0 || d >= DRINK_COUNT) return "?";
     return lang == LANG_RU ? ru[d] : en[d];
 }
 

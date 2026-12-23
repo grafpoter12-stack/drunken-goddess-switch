@@ -1,0 +1,53 @@
+{
+  "id": "boot_to_title",
+  "title": "Boot disclaimer, opening skip, and main title menu",
+  "duration_sec": 24.0,
+  "launch_args": ["-windowed", "-ResX=1280", "-ResY=720"],
+  "steps": [
+    {
+      "at_sec": 8.0,
+      "action": "move",
+      "x": 640,
+      "y": 360,
+      "checkpoint_id": "CP-01_BOOT_DISCLAIMER",
+      "label": "Boot warning notice (WB_Boot)",
+      "expected_ui": ["Hell's Bar Request / Просьба от адского бара"]
+    },
+    {
+      "at_sec": 9.5,
+      "action": "click",
+      "x": 640,
+      "y": 360
+    },
+    {
+      "at_sec": 12.0,
+      "action": "move",
+      "x": 1170,
+      "y": 700,
+      "checkpoint_id": "CP-02_OPENING_SKIP",
+      "label": "Opening video with Skip button",
+      "expected_ui": ["Skip / Пропустить"]
+    },
+    {
+      "at_sec": 12.5,
+      "action": "click",
+      "x": 1170,
+      "y": 700
+    },
+    {
+      "at_sec": 14.5,
+      "action": "click",
+      "x": 1170,
+      "y": 700
+    },
+    {
+      "at_sec": 19.0,
+      "action": "move",
+      "x": 640,
+      "y": 465,
+      "checkpoint_id": "CP-03_MAIN_TITLE",
+      "label": "Main Menu (WB_Title)",
+      "expected_ui": ["Ver.1.0.2", "New Game / Новая игра", "Continue / Продолжить", "Settings / Настройки", "Quit / Выход из игры"]
+    }
+  ]
+}

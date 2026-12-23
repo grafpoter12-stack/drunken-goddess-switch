@@ -1,0 +1,35 @@
+[
+  {
+    "id": "CP-03_MAIN_TITLE",
+    "t_sec": 18.232,
+    "label": "Main Menu focused on New Game",
+    "expected_ui": []
+  },
+  {
+    "id": "CP-04_DIFFICULTY_SELECT",
+    "t_sec": 20.536,
+    "label": "Difficulty Select (Normal vs Hard)",
+    "expected_ui": [
+      "Normal",
+      "Hard"
+    ]
+  },
+  {
+    "id": "CP-05_PROLOGUE_OR_START",
+    "t_sec": 23.588,
+    "label": "After selecting Normal difficulty",
+    "expected_ui": []
+  },
+  {
+    "id": "CP-06_BAR_GAMEPLAY",
+    "t_sec": 32.775,
+    "label": "First Bar / Dialogue / Table view",
+    "expected_ui": []
+  },
+  {
+    "id": "CP-07_BAR_AFTER_ENTER",
+    "t_sec": 35.552,
+    "label": "Bar state after advancing dialogue",
+    "expected_ui": []
+  }
+]
