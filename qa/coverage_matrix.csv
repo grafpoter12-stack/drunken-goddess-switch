@@ -1,0 +1,25 @@
+id,area,scenario,pc_expected,switch_status,artifacts_dir,linked_defects
+COV-01,First Boot & Warning,boot_to_title,WB_Boot alcohol disclaimer -> Skip -> Title,HOST_VERIFIED,artifacts/qa/boot_to_title/,
+COV-02,Main Menu (WB_Title),boot_to_title,Frame + Ver.1.0.2 + Delete Save + pink pills + footer links,HOST_VERIFIED,artifacts/qa/boot_to_title/,
+COV-03,New Game / Difficulty Select,title_to_newgame_bar,WB_DifficultySelect (Normal vs Hard cards) -> Prologue,PARTIAL,artifacts/qa/title_to_newgame_bar/,DEF-V4-03
+COV-04,All Game Modes (Story Lv1-4 + Lv5 99 Showdowns),full_progression,5 DataAsset levels DA_GameLevel_01..05 (Fam 6..168),HOST_VERIFIED,artifacts/qa/battle_glasses/,
+COV-05,Round Mechanics & Exact Alcohol Scale,battle_round1,DT_PlayerLevelStatus (15..34) + DA_GameLevel (6..168) + Shelf Lock-In + Challenge Bonus,HOST_VERIFIED,artifacts/qa/battle_glasses/,
+COV-06,Player Actions (Drink / Check / Tricks / Coin),battle_actions,12 T_PLAYER animations & 10 active Drunken Deception cards across [R1] pages + View Hand [L1],HOST_VERIFIED,artifacts/qa/battle_flow_full/,
+COV-07,All Items & Effects (Bell/IcePick/Hammer/Prayer/Doping/etc),battle_tricks,10 active SkillItemV2 effects + 12 Drinks (-3/+1/+5/+9) + Souls,HOST_VERIFIED,artifacts/qa/battle_flow_full/,
+COV-08,Random Events & Femme Tricks (Bottle/Rule/Card/Combos),battle_femme_tricks,18 DA_FamSkillItem rules mapped + Bottle Shelf reroll/bonus,HOST_VERIFIED,artifacts/qa/battle_glasses/,
+COV-09,Character States & Expressions,battle_femme_states,CT_MovieSource_Fam_V3 STANDBY A/B/C/PUKE/CHEERS/BOW/WIN,HOST_VERIFIED,artifacts/qa/battle_flow_full/,
+COV-10,Animations (Dual Layer + Effects),battle_round1,3D bar + Femme layer + foreground player trick + sequential lock,HOST_VERIFIED,artifacts/qa/battle_flow_full/,
+COV-11,All Cutscenes (Prologue/Rule/Corridor/Toilet/Ending),cutscenes_all,EVENT_000..030 + T_PRERENDER_* + 6 steps prologue,HOST_VERIFIED,artifacts/qa/title_to_newgame_bar/,
+COV-12,Scene Transitions & Search Mode Hotspots,search_mode,3D SearchControls stick walk + bar/painting/soul/door hotspots,PARTIAL,pending,DEF-V4-08
+COV-13,Win & Loss Resolution,battle_resolution,Win/Overkill bonus + LP candles + exact-limit/Perdition/Self-Pollution,HOST_VERIFIED,artifacts/qa/battle_flow_full/,
+COV-14,All 11 Endings,endings_matrix,All 11 Endings playable/unlockable + WB_Ending Normal/Full art,HOST_VERIFIED,pending,
+COV-15,Menus & Settings (WB_Setting / Help / TrickList / GameMenu),menus_settings,Language/BGM/SFX/Mute/ResetSave + Hand View modal,PARTIAL,pending,DEF-V4-09
+COV-16,Pause & Resume,pause_resume,GameMenu overlay cleanly pauses timers/audio & restores focus,HOST_VERIFIED,pending,
+COV-17,Save & Load Persistence,save_load,Atomic primary + .bak + CRC32 across all campaigns/souls/endings,HOST_VERIFIED,pending,
+COV-18,Quit & Relaunch,boot_to_title,Clean exit to HBL/HOME + Continue reloads exact state,NOT_TESTED_HW,pending,BLK-004
+COV-19,Joy-Con / Pro Controller / Touch Controls,input_matrix,SteamInput VDF GameControls + SearchControls + touch hitboxes,HOST_VERIFIED,pending,
+COV-20,Audio & Video Sync (892 OGG + 85 MP4),media_sync,Opening audio + BGM by alcohol + ME + SE + Voice + 85 MP4,HOST_VERIFIED,artifacts/qa/boot_to_title/,
+COV-21,30-Min Session Stability,stress_30min,Zero leaks/crashes over 18000+ ticks & repeated transitions,HOST_VERIFIED,pending,
+COV-22,Replay / New Game+ / Hard Unlock,replay_cycle,Reset save / 99 Showdowns unlock persistence,HOST_VERIFIED,pending,
+COV-23,Handheld Mode (1280x720 30+ FPS),hw_handheld,30 FPS stable on stock clocks; shader warmup clean,NOT_TESTED_HW,pending,BLK-004
+COV-24,Docked Mode (1080p) + Home Icon,hw_docked,Original 256x256 icon embedded (32419 B ASET) verified in NRO0,NOT_TESTED_HW,pending,BLK-004

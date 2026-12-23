@@ -111,8 +111,8 @@ internal static class Program
             bool wantJson = relPath.StartsWith("Bacchus/Maps/", StringComparison.OrdinalIgnoreCase) ||
                             relPath.StartsWith("Bacchus/Gameplay/", StringComparison.OrdinalIgnoreCase) ||
                             relPath.StartsWith("Bacchus/EventScript/", StringComparison.OrdinalIgnoreCase) ||
-                            relPath.StartsWith("Bacchus/Art/Character/Fam/Animation/", StringComparison.OrdinalIgnoreCase) ||
-                            relPath.StartsWith("Bacchus/Art/Character/Ghost/Animation/", StringComparison.OrdinalIgnoreCase) ||
+                            relPath.StartsWith("Bacchus/Art/UI/", StringComparison.OrdinalIgnoreCase) ||
+                            relPath.StartsWith("Bacchus/Art/Character/", StringComparison.OrdinalIgnoreCase) ||
                             relPath.StartsWith("Bacchus/Art/Shared/", StringComparison.OrdinalIgnoreCase) ||
                             relPath.Contains("/MI_", StringComparison.OrdinalIgnoreCase) ||
                             relPath.Contains("/M_", StringComparison.OrdinalIgnoreCase) ||

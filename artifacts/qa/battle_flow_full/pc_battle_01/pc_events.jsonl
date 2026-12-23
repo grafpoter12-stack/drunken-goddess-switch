@@ -1,0 +1,21 @@
+{"t_sec": 0.0, "type": "launch_pc", "profile": "baseline", "cmd": ["/home/magister_fyoda/.local/share/Steam/steamapps/common/Proton - Experimental/proton", "waitforexitandrun", "/home/magister_fyoda/.local/share/Steam/steamapps/common/PUKEY_GODDESS_SHOT_TRICK/PUKEY_GODDESS_SHOT_TRICK.exe", "-windowed", "-ResX=1280", "-ResY=720"]}
+{"t_sec": 9.673, "type": "input", "at_sec": 9.5, "action": "click", "x": 640, "y": 360}
+{"t_sec": 12.613, "type": "input", "at_sec": 12.5, "action": "click", "x": 1170, "y": 700}
+{"t_sec": 15.001, "type": "input", "at_sec": 14.5, "action": "click", "x": 1170, "y": 700}
+{"t_sec": 18.025, "type": "input", "at_sec": 18.0, "action": "click", "x": 640, "y": 455}
+{"t_sec": 25.022, "type": "input", "at_sec": 24.5, "action": "click", "x": 1170, "y": 700}
+{"t_sec": 27.027, "type": "input", "at_sec": 27.0, "action": "key", "keysym": "0xff0d", "hold_sec": 0.1}
+{"t_sec": 28.799, "type": "input", "at_sec": 28.5, "action": "click", "x": 640, "y": 500}
+{"t_sec": 30.846, "type": "input", "at_sec": 30.5, "action": "move", "x": 1160, "y": 575, "checkpoint_id": "CP-08_BOTTLE_DECK", "label": "Bottle deck before clicking Lock In"}
+{"t_sec": 30.846, "type": "checkpoint", "id": "CP-08_BOTTLE_DECK", "label": "Bottle deck before clicking Lock In", "expected_ui": []}
+{"t_sec": 31.467, "type": "input", "at_sec": 31.0, "action": "click", "x": 1160, "y": 575}
+{"t_sec": 33.686, "type": "input", "at_sec": 33.5, "action": "click", "x": 640, "y": 500}
+{"t_sec": 36.687, "type": "input", "at_sec": 36.5, "action": "move", "x": 640, "y": 420, "checkpoint_id": "CP-09_GLASS_SHUFFLE_OR_SELECT", "label": "After Lock In (3 glasses on counter)"}
+{"t_sec": 36.687, "type": "checkpoint", "id": "CP-09_GLASS_SHUFFLE_OR_SELECT", "label": "After Lock In (3 glasses on counter)", "expected_ui": []}
+{"t_sec": 39.703, "type": "input", "at_sec": 39.5, "action": "click", "x": 640, "y": 500}
+{"t_sec": 42.141, "type": "input", "at_sec": 42.0, "action": "move", "x": 640, "y": 430, "checkpoint_id": "CP-10_GLASS_SELECT_VIEW", "label": "Glass selection / Player turn view"}
+{"t_sec": 42.141, "type": "checkpoint", "id": "CP-10_GLASS_SELECT_VIEW", "label": "Glass selection / Player turn view", "expected_ui": []}
+{"t_sec": 43.287, "type": "input", "at_sec": 43.0, "action": "click", "x": 640, "y": 430}
+{"t_sec": 46.542, "type": "input", "at_sec": 46.5, "action": "key", "keysym": "0xff1b", "hold_sec": 0.1}
+{"t_sec": 49.441, "type": "input", "at_sec": 49.0, "action": "move", "x": 640, "y": 360, "checkpoint_id": "CP-11_PAUSE_OR_AFTER_DRINK", "label": "In-game Pause Menu or Post-Drink view"}
+{"t_sec": 49.441, "type": "checkpoint", "id": "CP-11_PAUSE_OR_AFTER_DRINK", "label": "In-game Pause Menu or Post-Drink view", "expected_ui": []}

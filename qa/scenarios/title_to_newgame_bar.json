@@ -1,0 +1,58 @@
+{
+  "id": "title_to_newgame_bar",
+  "title": "Main Title -> New Game -> Difficulty Select -> Prologue -> Bar Scene",
+  "duration_sec": 36.0,
+  "launch_args": ["-windowed", "-ResX=1280", "-ResY=720"],
+  "steps": [
+    {"at_sec": 9.5, "action": "click", "x": 640, "y": 360},
+    {"at_sec": 12.5, "action": "click", "x": 1170, "y": 700},
+    {"at_sec": 14.5, "action": "click", "x": 1170, "y": 700},
+    {
+      "at_sec": 17.5,
+      "action": "move",
+      "x": 640,
+      "y": 465,
+      "checkpoint_id": "CP-03_MAIN_TITLE",
+      "label": "Main Menu focused on New Game"
+    },
+    {"at_sec": 18.0, "action": "click", "x": 640, "y": 465},
+    {
+      "at_sec": 20.5,
+      "action": "move",
+      "x": 430,
+      "y": 380,
+      "checkpoint_id": "CP-04_DIFFICULTY_SELECT",
+      "label": "Difficulty Select (Normal vs Hard)",
+      "expected_ui": ["Normal", "Hard"]
+    },
+    {"at_sec": 21.0, "action": "click", "x": 430, "y": 380},
+    {
+      "at_sec": 23.5,
+      "action": "move",
+      "x": 640,
+      "y": 360,
+      "checkpoint_id": "CP-05_PROLOGUE_OR_START",
+      "label": "After selecting Normal difficulty"
+    },
+    {"at_sec": 25.0, "action": "click", "x": 1170, "y": 700},
+    {"at_sec": 27.0, "action": "key", "keysym": "0xff0d", "hold_sec": 0.1},
+    {"at_sec": 29.0, "action": "click", "x": 640, "y": 360},
+    {
+      "at_sec": 32.0,
+      "action": "move",
+      "x": 640,
+      "y": 360,
+      "checkpoint_id": "CP-06_BAR_GAMEPLAY",
+      "label": "First Bar / Dialogue / Table view"
+    },
+    {"at_sec": 34.0, "action": "key", "keysym": "0xff0d", "hold_sec": 0.1},
+    {
+      "at_sec": 35.2,
+      "action": "move",
+      "x": 640,
+      "y": 360,
+      "checkpoint_id": "CP-07_BAR_AFTER_ENTER",
+      "label": "Bar state after advancing dialogue"
+    }
+  ]
+}

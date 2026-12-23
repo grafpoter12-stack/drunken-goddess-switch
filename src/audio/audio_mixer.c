@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #define MAX_CACHED_CHUNKS 96
 
@@ -23,7 +24,14 @@ struct DgsOggAudio {
     bool last_paused;
     DgsChunkSlot chunks[MAX_CACHED_CHUNKS];
     int chunk_count;
+
+    DgsOggAudioDiag diag;
 };
+
+static bool file_nonempty(const char *path) {
+    struct stat st;
+    return stat(path, &st) == 0 && st.st_size > 0;
+}
 
 static int clamp_mix_vol(int vol_0_100, bool muted) {
     if (muted || vol_0_100 <= 0) return 0;
@@ -36,15 +44,37 @@ DgsOggAudio *dgs_ogg_audio_create(const char *data_dir) {
     if (!oa) return NULL;
     if (data_dir) snprintf(oa->data_dir, sizeof(oa->data_dir), "%s", data_dir);
 
-    Mix_Init(MIX_INIT_OGG);
+    int initted = Mix_Init(MIX_INIT_OGG);
+    if ((initted & MIX_INIT_OGG) == 0) {
+        snprintf(oa->diag.last_error, sizeof(oa->diag.last_error), "Mix_Init(OGG): %s", Mix_GetError());
+        fprintf(stderr, "[audio] WARN: %s\n", oa->diag.last_error);
+    }
     if (Mix_OpenAudio(48000, AUDIO_S16SYS, 2, 2048) != 0) {
-        free(oa);
-        return NULL;
+        snprintf(oa->diag.last_error, sizeof(oa->diag.last_error), "Mix_OpenAudio: %s", Mix_GetError());
+        fprintf(stderr, "[audio] ERROR: %s\n", oa->diag.last_error);
+        oa->ok = false;
+        oa->diag.ok = false;
+        return oa;
     }
     Mix_AllocateChannels(16);
     oa->ok = true;
+    oa->diag.ok = true;
     oa->last_bgm_vol = -1;
     oa->last_sfx_vol = -1;
+
+    /* Startup mandatory audio presence check (never silent failure) */
+    static const char *mandatory[3] = {
+        "BGM/bgm010.ogg", "SE/ClickButton.ogg", "Voice/BATTLE_DRAW_000.ogg"
+    };
+    for (int i = 0; i < 3; i++) {
+        char probe[512];
+        snprintf(probe, sizeof(probe), "%s/audio/%s", oa->data_dir, mandatory[i]);
+        if (!file_nonempty(probe)) {
+            oa->diag.missing_mandatory++;
+            snprintf(oa->diag.last_error, sizeof(oa->diag.last_error), "missing: %s", mandatory[i]);
+            fprintf(stderr, "[audio] WARN missing asset: %s\n", probe);
+        }
+    }
     return oa;
 }
 
@@ -64,6 +94,16 @@ void dgs_ogg_audio_destroy(DgsOggAudio *oa) {
         Mix_Quit();
     }
     free(oa);
+}
+
+void dgs_ogg_audio_get_diag(const DgsOggAudio *oa, DgsOggAudioDiag *out) {
+    if (!out) return;
+    memset(out, 0, sizeof(*out));
+    if (!oa) {
+        snprintf(out->last_error, sizeof(out->last_error), "audio not created");
+        return;
+    }
+    *out = oa->diag;
 }
 
 void dgs_ogg_audio_apply_settings(DgsOggAudio *oa, int bgm_vol, int sfx_vol, bool muted, bool paused) {
@@ -87,13 +127,18 @@ void dgs_ogg_audio_apply_settings(DgsOggAudio *oa, int bgm_vol, int sfx_vol, boo
 
 static void play_bgm_file(DgsOggAudio *oa, const char *rel_path, int loops) {
     if (!oa || !oa->ok || !rel_path) return;
-    if (strcmp(oa->current_bgm, rel_path) == 0 && Mix_PlayingMusic()) return;
+    if (strcmp(oa->current_bgm, rel_path) == 0 && (loops == 1 || Mix_PlayingMusic())) return;
 
     char full[512];
     snprintf(full, sizeof(full), "%s/audio/%s", oa->data_dir, rel_path);
 
     Mix_Music *next = Mix_LoadMUS(full);
-    if (!next) return;
+    if (!next) {
+        oa->diag.failed_loads++;
+        snprintf(oa->diag.last_error, sizeof(oa->diag.last_error), "BGM fail %.48s: %.60s", rel_path, Mix_GetError());
+        fprintf(stderr, "[audio] %s\n", oa->diag.last_error);
+        return;
+    }
 
     if (oa->bgm) {
         Mix_HaltMusic();
@@ -101,9 +146,17 @@ static void play_bgm_file(DgsOggAudio *oa, const char *rel_path, int loops) {
     }
     oa->bgm = next;
     snprintf(oa->current_bgm, sizeof(oa->current_bgm), "%s", rel_path);
+    snprintf(oa->diag.current_bgm, sizeof(oa->diag.current_bgm), "%s", rel_path);
+    oa->diag.bgm_plays++;
     Mix_VolumeMusic(clamp_mix_vol(oa->last_bgm_vol < 0 ? 70 : oa->last_bgm_vol, oa->last_muted));
-    Mix_PlayMusic(oa->bgm, loops);
+    if (Mix_FadeInMusic(oa->bgm, loops, 350) != 0) {
+        Mix_PlayMusic(oa->bgm, loops);
+    }
     if (oa->last_paused) Mix_PauseMusic();
+}
+
+void dgs_ogg_audio_play_bgm_file(DgsOggAudio *oa, const char *rel_path, int loops) {
+    play_bgm_file(oa, rel_path, loops);
 }
 
 void dgs_ogg_audio_set_bgm_state(DgsOggAudio *oa, AppState state, int story_level, float tension_ratio, RoundOutcome outcome) {
@@ -112,7 +165,12 @@ void dgs_ogg_audio_set_bgm_state(DgsOggAudio *oa, AppState state, int story_leve
     if (story_level < 1) story_level = 1;
     if (story_level > 5) story_level = 5;
 
-    if (state == APP_STATE_MAIN_MENU || state == APP_STATE_BOOT || state == APP_STATE_LOADING || state == APP_STATE_SETTINGS) {
+    if (state == APP_STATE_BOOT) {
+        play_bgm_file(oa, "BGM/opening_en.ogg", 1);
+        return;
+    }
+
+    if (state == APP_STATE_MAIN_MENU || state == APP_STATE_LOADING || state == APP_STATE_SETTINGS) {
         play_bgm_file(oa, "BGM/bgm010.ogg", -1);
         return;
     }
@@ -159,7 +217,12 @@ static Mix_Chunk *get_or_load_chunk(DgsOggAudio *oa, const char *rel_path) {
     char full[512];
     snprintf(full, sizeof(full), "%s/audio/%s", oa->data_dir, rel_path);
     Mix_Chunk *ch = Mix_LoadWAV(full);
-    if (!ch) return NULL;
+    if (!ch) {
+        oa->diag.failed_loads++;
+        snprintf(oa->diag.last_error, sizeof(oa->diag.last_error), "WAV fail %.48s: %.60s", rel_path, Mix_GetError());
+        fprintf(stderr, "[audio] %s\n", oa->diag.last_error);
+        return NULL;
+    }
     if (oa->chunk_count < MAX_CACHED_CHUNKS) {
         snprintf(oa->chunks[oa->chunk_count].key, sizeof(oa->chunks[0].key), "%s", rel_path);
         oa->chunks[oa->chunk_count].chunk = ch;
@@ -172,9 +235,20 @@ void dgs_ogg_audio_play_file(DgsOggAudio *oa, const char *rel_subpath, int chann
     if (!oa || !oa->ok || !rel_subpath) return;
     Mix_Chunk *ch = get_or_load_chunk(oa, rel_subpath);
     if (!ch) return;
-    int chan = (channel_group == 1) ? 14 : -1; /* dedicated voice channel 14 to avoid cutting off itself overlappingly */
+    int chan = (channel_group == 1) ? 14 : -1;
     Mix_Volume(chan, clamp_mix_vol(oa->last_sfx_vol < 0 ? 85 : oa->last_sfx_vol, oa->last_muted));
-    Mix_PlayChannel(chan, ch, 0);
+    if (Mix_PlayChannel(chan, ch, 0) < 0) {
+        oa->diag.failed_loads++;
+        snprintf(oa->diag.last_error, sizeof(oa->diag.last_error), "Mix_PlayChannel: %.80s", Mix_GetError());
+        return;
+    }
+    if (channel_group == 1) {
+        oa->diag.voice_plays++;
+        snprintf(oa->diag.last_voice, sizeof(oa->diag.last_voice), "%s", rel_subpath);
+    } else {
+        oa->diag.sfx_plays++;
+        snprintf(oa->diag.last_sfx, sizeof(oa->diag.last_sfx), "%s", rel_subpath);
+    }
 }
 
 void dgs_ogg_audio_play_sfx(DgsOggAudio *oa, DgsSfxId sfx) {

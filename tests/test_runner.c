@@ -1,3 +1,4 @@
+#include "../src/animation/animation_director.h"
 #include "../src/app/app.h"
 #include "../src/audio/audio.h"
 #include "../src/core/crc32.h"
@@ -188,6 +189,16 @@ static void test_gameplay_rules_and_endings(void) {
     g.save.painting_progress = 0;
     CHECK(dgs_game_inspect_painting(&g, 2), "Wrong painting order with Cursed Soul");
     CHECK(g.triggered_ending == ENDING_PANDORAS_BOX, "Pandora's Box triggered");
+
+    /* UE5 Limit calibration & Bottle Shelf (CP-07/08 parity) */
+    dgs_game_new_campaign(&g);
+    CHECK(g.player_limit == 15 && g.femme_limit == 6, "Lv1 UE5 alcohol limits (Player=15, Femme=6)");
+    CHECK(g.battle_phase == BATTLE_PHASE_BOTTLE_DECK, "Round starts on Hanging Bottle Shelf");
+    CHECK(g.challenge_total_bonus > 0, "Challenge Bonus computed for shelf bottles");
+    CHECK(dgs_game_reroll_shelf(&g), "Bottle Shelf reroll succeeds on Lv1 (free)");
+    CHECK(dgs_game_lock_in_shelf(&g) && g.battle_phase == BATTLE_PHASE_GLASS_SELECT, "Lock In pours glasses");
+    CHECK(CARD_COUNT == 10 && DRINK_COUNT == 12, "Full 10 cards & 12 UE5 drinks registered");
+    CHECK(dgs_game_use_card(&g, CARD_DOPING), "Doping card grants extra endurance charge");
 
     /* Hell Within */
     g.save.cursed_souls = 3;
@@ -400,7 +411,16 @@ static void test_sequential_turn_and_hub_explore(void) {
     dgs_input_init(&in);
     dgs_app_transition(&app, APP_STATE_GAMEPLAY);
 
-    /* Ensure player action transitions sequentially PLAYER -> FEMME/IDLE without overlap */
+    /* Shelf Lock In -> Drink sequentially PLAYER -> FEMME/IDLE without overlap */
+    CHECK(app.game.battle_phase == BATTLE_PHASE_BOTTLE_DECK, "Gameplay starts on Hanging Bottle Shelf");
+    dgs_input_begin_frame(&in, ACT_CONFIRM, true);
+    dgs_app_update(&app, &in, 0.016f);
+    CHECK(app.game.battle_phase == BATTLE_PHASE_GLASS_SELECT, "First Confirm locks in Bottle Shelf");
+
+    /* Release A before pressing A again to drink */
+    dgs_input_begin_frame(&in, 0u, true);
+    dgs_app_update(&app, &in, 0.016f);
+
     dgs_input_begin_frame(&in, ACT_CONFIRM, true);
     dgs_app_update(&app, &in, 0.016f);
     CHECK(app.turn_phase == TURN_ANIM_PLAYER, "drink starts TURN_ANIM_PLAYER first");
@@ -425,6 +445,86 @@ static void test_sequential_turn_and_hub_explore(void) {
     dgs_save_delete(save_path);
 }
 
+static void test_animation_director_dual_layers(void) {
+    const char *save_path = "/tmp/dgs_anim_test.dat";
+    remove(save_path);
+    DgsApp app;
+    DgsInput in;
+    DgsAnimDirective dir;
+    dgs_app_init(&app, save_path, "/tmp/no_manifest.json", 55u);
+    dgs_input_init(&in);
+    app.wait_for_external_clips = true;
+
+    /* 1. Boot keeps opening playing + opening audio until skip or finish */
+    dgs_anim_plan(&app, &dir);
+    CHECK(dir.overlay_clip == CLIP_OPENING_EN && !dir.overlay_chromakey && dir.femme_clip == -1,
+          "Boot plays fullscreen opening without Femme layer");
+    CHECK(dir.bgm_override && strcmp(dir.bgm_override, "BGM/opening_en.ogg") == 0,
+          "Boot schedules opening_en.ogg audio track");
+    dgs_app_update(&app, &in, 1.0f);
+    CHECK(app.state == APP_STATE_BOOT, "Boot waits for opening instead of cutting at 0.4s");
+    dgs_input_begin_frame(&in, ACT_CONFIRM, true);
+    dgs_app_update(&app, &in, 0.016f);
+    CHECK(app.state == APP_STATE_LOADING, "Confirm skips Boot opening to Loading");
+    for (int i = 0; i < 6; i++) {
+        dgs_input_begin_frame(&in, 0u, true);
+        dgs_app_update(&app, &in, 0.1f);
+    }
+    CHECK(app.state == APP_STATE_MAIN_MENU, "Loading advances to MainMenu");
+
+    /* 2. MainMenu plays Title Loop, NOT Femme standby */
+    dgs_anim_plan(&app, &dir);
+    CHECK(dir.overlay_clip == CLIP_TITLE_LOOP && dir.overlay_loop && dir.femme_clip == -1,
+          "MainMenu uses original CLIP_TITLE_LOOP background");
+
+    /* 3. New Game enters Prologue cutscene, Skip enters Gameplay */
+    dgs_input_begin_frame(&in, ACT_CONFIRM, true);
+    dgs_app_update(&app, &in, 0.016f);
+    CHECK(app.state == APP_STATE_GAMEPLAY && app.active_cutscene == CUTSCENE_PROLOGUE,
+          "New Game starts CUTSCENE_PROLOGUE");
+    dgs_anim_plan(&app, &dir);
+    CHECK(dir.comic_tex && strcmp(dir.comic_tex, "T_EVENT_000_020") == 0,
+          "Prologue step 0 uses T_EVENT_000_020");
+    dgs_input_begin_frame(&in, ACT_CANCEL, true);
+    dgs_app_update(&app, &in, 0.016f);
+    CHECK(app.active_cutscene == CUTSCENE_NONE, "Cancel skips Prologue cutscene into Gameplay");
+
+    /* 4. Trick Card keeps Femme behind bar AND puts T_PLAYER_* on chromakey overlay */
+    dgs_input_begin_frame(&in, ACT_TRICK_CHECK, true);
+    dgs_app_update(&app, &in, 0.016f);
+    dgs_anim_plan(&app, &dir);
+    CHECK(dir.overlay_clip == CLIP_PLAYER_CHECK && dir.overlay_chromakey && dir.femme_clip >= 0,
+          "Player Trick uses chromakey overlay while Femme remains on 3D bar layer");
+    CHECK(dir.watch_track == ANIM_WATCH_OVERLAY, "Turn waits for overlay player clip completion");
+
+    /* Player action does NOT finish early at 1.5s when external clips drive duration */
+    for (int i = 0; i < 20; i++) {
+        dgs_input_begin_frame(&in, 0u, true);
+        dgs_app_update(&app, &in, 0.1f);
+    }
+    CHECK(app.turn_phase == TURN_ANIM_PLAYER, "Player animation not truncated at 1.45s while clip runs");
+    dgs_app_notify_clip_finished(&app);
+    dgs_input_begin_frame(&in, 0u, true);
+    dgs_app_update(&app, &in, 0.016f);
+    CHECK(app.turn_phase == TURN_ANIM_IDLE, "Card use yields cleanly back to IDLE after clip completes");
+
+    /* 5. Result & Ending cutscenes cover all 11 endings */
+    dgs_app_transition(&app, APP_STATE_RESULT);
+    dgs_anim_plan(&app, &dir);
+    CHECK(dir.femme_clip == CLIP_FEMME_RESULT && dir.overlay_clip == -1,
+          "Result state triggers CLIP_FEMME_RESULT");
+
+    for (int e = 0; e < DGS_MAX_ENDINGS; e++) {
+        DgsCutsceneStep st;
+        CHECK(dgs_cutscene_get_step(CUTSCENE_ENDING_STORY, (EndingId)e, 0, LANG_RU, &st),
+              "Every ending 0..10 has a cutscene sequence");
+        CHECK(st.video_clip >= 0 || st.comic_tex != NULL,
+              "Every ending step 0 provides real video or comic texture");
+    }
+
+    dgs_save_delete(save_path);
+}
+
 int main(void) {
     test_core_primitives();
     test_save_atomic_and_recovery();
@@ -434,6 +534,7 @@ int main(void) {
     test_app_state_flow_and_stress();
     test_loc_loader_and_world_3d();
     test_sequential_turn_and_hub_explore();
+    test_animation_director_dual_layers();
 
     printf("TEST SUMMARY: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;

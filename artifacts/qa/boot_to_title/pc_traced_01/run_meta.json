@@ -1,0 +1,10 @@
+{
+  "scenario": "boot_to_title",
+  "profile": "traced",
+  "culture": "system",
+  "game_exe_sha256": "dfbaba080d024d80800c4b28fb36b13369e474a72083ab16439cbe0223a7c41a",
+  "shipping_exe_sha256": "9c657b7870bdf0cb08d55b69c1507cf6adcf12938b225bd1109d7616cc5aa082",
+  "proton_version": "1796831738 experimental-11.0-20261209-x86_64",
+  "proton_log_events": 486,
+  "open_files_sampled": 8
+}

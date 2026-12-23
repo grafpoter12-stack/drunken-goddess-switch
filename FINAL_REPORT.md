@@ -1,37 +1,46 @@
-# FINAL REPORT — drunken-goddess-switch (v0.3.0-full)
+# FINAL_REPORT — `drunken-goddess-switch` (`v2.1.0-3d-ue5`, TZ v4.1)
 
-- **Дата:** 2026-12-22
-- **Версия:** **`0.3.0-full`** (полноценный локальный видео/аудио-порт на реальных ресурсах Steam-копии `appid 4150720`)
-- **Целевая платформа:** Nintendo Switch (Tegra X1, Atmosphère homebrew, `.nro`)
+## 1. Исполнительное резюме
+Выполнена полная исследовательская и инженерная программа **TZ v4.1 (`port/full-fidelity-v2`, v2.1.0-3d-ue5)**:
+1. Проведены параллельные исследования всех 4 технических направлений (Tracks A/B/C/D) с практическим кросс-компилируемым прототипом ARM64 статической рекомпиляции (Track B) и архитектурным решением [`docs/adr/ADR-0001-architecture-selection.md`](docs/adr/ADR-0001-architecture-selection.md).
+2. Создан неинвазивный **Differential QA Harness** (`qa/tools/`): **PC Reference Observer** (`pc_observer.py` на headless Mutter `1280x720` + PipeWire + Proton Experimental), **Switch Evidence Intake** (`switch_intake.py` с авто-деварпом перспективы фото и `libtesseract.so.5.5` OCR) и **Differential Analyzer** (`diff_analyzer.py`).
+3. Выполнены **4 живых захвата Steam-версии** (`boot_to_title`, `title_to_newgame_bar`, `battle_flow_full`, `battle_glasses`) и извлечён полный Ground Truth из UE5 DataAssets/DataTables (`private_assets/ue5_truth_dump.json`, `docs/content_manifest.csv` — `4,439` ассетов).
+4. Устранены критические расхождения Switch-порта с реальной PC-версией: в `.nro` встроена оригинальная **256×256 иконка игры** (`ASET icon_sz=32419`), добавлен стартовый экран **`WB_Boot` («Просьба от адского бара»)**, выровнено меню **`WB_Title`** (`Ver.1.0.2`, рамка, удаление сохранения, малиновое выделение), откалиброваны числовые шкалы UE5 (**Игрок `15..34`**, **Фамм `6/12/18..168`**), добавлены **12 напитков (`-3/+1/+5/+9`)**, **10 карт «Хмельного трюка»** (две страницы `[R1]` + экран руки `[L1]`), **18 правил Фамм** и стартовая фаза раунда **Полка с 3 бутылками** (`[Y] Замена`, «Бонус за челлендж», `[A] Играть`) с деревянным табло «Фамм / Ты».
 
-## 1. Что изменилось в `v0.3.0-full`
-После честной критики прототипа `v0.2.0-rc1` проект полностью переведён на **реальные игровые видео, анимации, встроенное аудио и готическую типографику**:
-- **Извлечение из вашей легальной Steam-копии (`extract_local_pak_media.py`):** из незашифрованного UE5.8 `.pak` v12 (`bEncryptedIndex=0`) извлечены **все 85 реальных `.mp4` роликов** (`461.6 MiB`).
-- **Анализ и удаление хромакея (`transcode_for_switch.py`):** визуальная проверка выявила, что ролики `T_FAM_*`, `T_PLAYER_*` и `T_FAM_RULE_CUTIN` сняты на `#00FF00` хромакее. Автоматически сконвертированы все **85 клипов** (**66 с `colorkey + despill`** поверх реального размытого фона свечной таверны *Pandemonium* из `T_PRERENDER_TITLE.mp4`!) в Switch-friendly **`1280×720` H.264 Constrained Baseline (без B-frames) + AAC 48 кГц стерео** — размер сжался с `461.6 MiB` до **`88.3 MiB`**.
-- **Нативный Switch-видеоплеер (`src/video/video_player_ffmpeg.c`):** **`switch-ffmpeg 7.1-5`** (`libavformat`, `libavcodec`, `libswresample`, `libswscale`, `libavutil`), прямой аплоад `SDL_PIXELFORMAT_IYUV` текстур без CPU RGB-конверсии, `thread_count = 3`, реальное встроенное AAC аудио, без чёрных вспышек между роликами.
-- **Режиссёр сцен (`src/video/clip_director.c`):** привязаны вступление (`T_PRERENDER_OP_EN.mp4`), анимированное меню (`T_PRERENDER_TITLE.mp4`), `STANDBY` по стадиям опьянения `A/B/C`, `CHEERS`, `DRINK`, `SHUFFLE`, `RULE_CUTIN`, `PUKE`, `RESULT`, все 12 трюков игрока (`T_PLAYER_*`), коридор (`T_PRERENDER_CORRIDO`), лестница/смерть, дверь, наказание, `CRIME`, `SPECIALART_000..030`.
-- **Типографика и UI:** **`switch-sdl2_ttf 2.22.0-2`** + `FreeType` + `HarfBuzz` со шрифтом **Liberation Serif Bold (OFL-1.1, кириллица + латиница)**, тёмно-золотой полупрозрачный HUD, оставляющий центр экрана полностью открытым для живой **Femme Soule**.
+---
 
-## 2. Готовая папка для копирования на SD-карту Switch (**110 МБ**)
-```text
-private_assets/sd_ready/switch/drunken-goddess-switch/
-  drunken-goddess-switch.nro   (21 823 544 байт, SHA-256: 7ee7fd0836e3fd10dee8f3e9117565f49556b110772fed2531b4f48bc1ccdd67)
-  manifest.json                (85 клипов, 66 с удалённым хромакеем)
-  fonts/LiberationSerif-Bold.ttf
-  movies/*.mp4                 (85 реальных клипов, 88.3 MiB)
-```
-Копировать через **DBI → MTP Responder → `External SD Card`** (НЕ `MicroSD Install`!) в `sdmc:/switch/drunken-goddess-switch/`, запускать через **Homebrew Menu (Title Takeover: R + любая игра)**.
+## 2. Итоги исследования треков A / B / C / D
+| Track | Суть | Проверенный результат | Вердикт | Документ |
+|---|---|---|---|---|
+| **A (`autorun`)** | Запуск Win64 UE5 через translation layer на Switch | `autorun` поддерживает Linux x86_64/Wine, но не Horizon OS; UE5.8 (`151.4 МБ`, `.text 0x68efbac`, 41+13 DLL) требует DX12/D3D11 + Wine64 | **Отклонён для продакшена** (документировано) | [`docs/autorun_compatibility.md`](docs/autorun_compatibility.md) |
+| **B (x64->ARM64)** | Статическая рекомпиляция Win64 Shipping `.exe` в ARM64 C | Прототип `tools/research/static_recomp_proto.py` поднял реальную функцию `RVA 0x11560e0..0x11560ff` (`cmpxchg`) -> C11 -> verified ARMv8 `ldaxr`/`stlxr` (`aarch64-none-elf-gcc`); но полный подъём `458,625` `.pdata` + UE5 Win32 ABI нецелесообразен без месячного проекта | **Исследовательский прототип PASS; отклонён для полного движка** | [`docs/static_recompilation_research.md`](docs/static_recompilation_research.md) |
+| **C (REA + CUE4Parse/retoc)** | Полное извлечение UE5 DataAssets, UMG layout, карт, медиа и локализации | `4,439` записей каталогизированы; получены точные таблицы `DT_PlayerLevelStatus`, `DA_GameLevel_01..05`, `DA_Drink_*`, `DA_SkillItemV2_*`, `DA_FamSkillItem_*`, all 15 языков | **Принят как Source of Truth** | [`docs/rea_methodology.md`](docs/rea_methodology.md), [`docs/content_manifest.csv`](docs/content_manifest.csv) |
+| **D (Native Switch + Buckshot NX)** | Нативный C11/GLES3/FFmpeg/SDL2_mixer `.nro` + паттерны `buckshot-roulette-nx` | Собрано чисто (`0 warnings`, `23 531 227` Б), вшита 256×256 PE-иконка, 325/325 тестов пройдены | **Принят для целевого `.nro`** | [`docs/buckshot_nx_reference.md`](docs/buckshot_nx_reference.md), [`docs/adr/ADR-0001-architecture-selection.md`](docs/adr/ADR-0001-architecture-selection.md) |
 
-## 3. Результаты проверок
-- `tools/asset_pipeline/test_inspect_and_pack.py`: **PASS (3/3)**
-- `make test` (`-Wall -Wextra -Werror`): **PASS (261/261)**
-- `make switch` (`devkitA64 r29.2`, `FFmpeg 7.1-5`, `SDL2_ttf 2.22.0-2`, `libnx 4.12.0`): **PASS (0 warnings / 0 errors)**
-- `./scripts/verify_release.sh`: **PASS** (`NRO0`, `ASET`, `SHA256SUMS`)
-- Визуальная проверка перекодированных кадров (`TYPEB`, `COINTOSS`, `RULE_CUTIN`, `PUKE`): **PASS** (зелёного экрана и ореолов нет!)
-- Тестирование на реальной Nintendo Switch: **NOT TESTED** (ждёт запуска пользователем по [docs/SWITCH_TEST_CHECKLIST.md](docs/SWITCH_TEST_CHECKLIST.md))
+---
 
-## 4. Приватность и лицензии
-- Папка `private_assets/` исключена в `.gitignore` — **коммерческие `.mp4` и бинарники НЕ попадают в Git**.
-- Исходный код: **MIT** (`LICENSES/MIT.txt`).
-- Шрифты: **OFL-1.1** (`LICENSES/OFL-LiberationMono.txt`, `LICENSES/OFL-LiberationSerif.txt`).
-- FFmpeg: **LGPL-2.1+** (зависимость сборки `devkitPro switch-ffmpeg`).
+## 3. Differential QA Harness & PC Reference Observer (Fedora 44)
+- **Неинвазивный наблюдатель PC:** [`qa/tools/pc_observer.py`](qa/tools/pc_observer.py) запускает изолированную сессию `dbus-run-session -- mutter --headless --virtual-monitor 1280x720`, записывает видео через `org.gnome.Mutter.ScreenCast` + GStreamer `pipewiresrc`, звук через `pw-record`, управляет вводом через `org.gnome.Mutter.RemoteDesktop` и собирает `/proc`, Proton/UE4/journalctl метрики.
+- **Intake для фото/видео Switch без взлома/sysmodule:** [`qa/tools/switch_intake.py`](qa/tools/switch_intake.py) (EXIF поворот, 4-corner auto-dewarp к `1280x720`, проверка бликов/смаза/муара FFT, OCR через `/usr/lib64/libtesseract.so.5.5`).
+- **Анализатор расхождений:** [`qa/tools/diff_analyzer.py`](qa/tools/diff_analyzer.py) (SSIM, PSNR, Sobel gradient corr, HSV histogram corr, luma quadrants, overlay + INFERNO diff heatmap, audio RMS diff -> `state_diff.json`, `report.md`, `report.html`).
+- **Живые прогоны PC Reference Observer:**
+  - `pc_traced_01` (`boot_to_title.json`): `24.97s` аудио (`rms=0.6008`), выявлены стартовый экран `WB_Boot` («Просьба от адского бара») и все элементы `WB_Title` (`Ver.1.0.2`, «Удалить сохранение», 4 центральные + 5 нижних кнопок).
+  - `pc_baseline_01` (`title_to_newgame_bar.json`): `36.85s` аудио (`rms=0.3721`), `CP-07` выявил Полку с 3 бутылками на цепях (`5 5 1`), плашку «Бонус за челлендж» (`+16`), деревянное табло «Фамм 0/6 | Ты 0/15», верхнюю плашку раунда и `[Проверить руку]`.
+  - `pc_battle_01` (`battle_flow_full.json`, `54.93s`) и `pc_glasses_01` (`battle_glasses.json`, `50.69s`): подтверждены hover/press состояния `[Замена]` и `[Играть]`.
+
+---
+
+## 4. Сборка, целостность и верификация (`2.1.0-3d-ue5`)
+| Проверка | Результат после финальных правок |
+|---|---|
+| `tools/asset_pipeline/test_inspect_and_pack.py` | **PASS** (`3/3`, `0.003s`) |
+| `make test` (`gcc -std=c11 -Wall -Wextra -Werror`) | **PASS** (`325/325` assertions, 0 failed) |
+| `qa/tools/test_qa_harness.py` | **PASS** (`1/1`, `1.403s`) |
+| `tools/research/static_recomp_proto.py` | **PASS** (host `gcc` + ARM64 `ldaxr`/`stlxr`) |
+| `./scripts/build.sh release` + `./scripts/verify_release.sh` | **PASS** (`drunken-goddess-switch.nro`: `23 531 227` B, `SHA-256 = 60a166bf90e23531856b22ac61b561fdb013978b8a9fe0e58460624504745b3a`, `NRO0 = 23482368`, `ASET icon_sz = 32419`) |
+| Switch `sd_ready/` синхронизация | **PASS** (`sha256sum` идентичен `release/drunken-goddess-switch.nro`) |
+| Реальная консоль Nintendo Switch / Эмулятор | **NOT TESTED (`BLK-004`)** — ожидает живого теста и фото/видео экрана от `@KaDZuto` |
+
+## 5. Известные пробелы и дальнейшие шаги
+1. **`BLK-004` (Switch HW Test):** Установить обновлённую сборку из `private_assets/sd_ready/switch/drunken-goddess-switch/` на SD через **DBI -> `External SD Card`** и прислать фото/видео экрана (Boot Warning, Main Menu, Bottle Shelf, Glass Select, Hand View, Endings) для прогона через `switch_intake.py` -> `diff_analyzer.py`.
+2. **`DEF-V4-03` / `DEF-V4-08` / `DEF-V4-09`:** Начальный экран выбора сложности (`Normal` / `Hard` cards), все `19` интерактивных точек `SearchMode` (включая граммофон и все души) и 3-вкладочный `WB_Setting` готовы к следующей итерации после обратной связи с реальной консоли.

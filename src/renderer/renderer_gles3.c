@@ -71,8 +71,9 @@ struct DgsRenderer3D {
     /* 2D uniform locations */
     GLint u2d_ortho, u2d_rect, u2d_color, u2d_has_tex, u2d_tex;
 
-    /* Shared unit quad VBO/VAO */
+    /* Shared unit quad VBO/VAO + persistent streaming quad VBO */
     GLuint quad_vbo;
+    GLuint stream_vbo;
     GLuint dummy_vao;
     GLuint white_tex;
 
@@ -80,6 +81,9 @@ struct DgsRenderer3D {
     GLuint yuv_tex[3];
     int yuv_tex_w;
     int yuv_tex_h;
+    const DgsVideoPlayer *last_yuv_vp;
+
+    DgsRendererDiag diag;
 
     /* Scene GPU assets */
     const DgsSceneWorld *scene;
@@ -356,7 +360,10 @@ static int load_or_find_tex(DgsRenderer3D *r, const char *stem) {
     char path[512];
     snprintf(path, sizeof(path), "%s/textures/%s.png", r->data_dir, stem);
     SDL_Surface *raw = IMG_Load(path);
-    if (!raw) return -1;
+    if (!raw) {
+        fprintf(stderr, "[tex] WARN IMG_Load(%s): %s\n", path, IMG_GetError());
+        return -1;
+    }
 
     SDL_Surface *rgba = SDL_ConvertSurfaceFormat(raw, SDL_PIXELFORMAT_RGBA32, 0);
     SDL_FreeSurface(raw);
@@ -509,6 +516,10 @@ DgsRenderer3D *dgs_r3d_create(const char *title, const char *data_dir) {
     glBindBuffer(GL_ARRAY_BUFFER, r->quad_vbo);
     glBufferData(GL_ARRAY_BUFFER, sizeof(qv), qv, GL_STATIC_DRAW);
 
+    glGenBuffers(1, &r->stream_vbo);
+    glBindBuffer(GL_ARRAY_BUFFER, r->stream_vbo);
+    glBufferData(GL_ARRAY_BUFFER, 24 * sizeof(float), qv, GL_STREAM_DRAW);
+
     uint32_t wpix = 0xFFFFFFFFu;
     glGenTextures(1, &r->white_tex);
     glBindTexture(GL_TEXTURE_2D, r->white_tex);
@@ -550,6 +561,7 @@ void dgs_r3d_destroy(DgsRenderer3D *r) {
     glDeleteTextures(3, r->yuv_tex);
     if (r->white_tex) glDeleteTextures(1, &r->white_tex);
     if (r->quad_vbo) glDeleteBuffers(1, &r->quad_vbo);
+    if (r->stream_vbo) glDeleteBuffers(1, &r->stream_vbo);
     if (r->dummy_vao) glDeleteVertexArrays(1, &r->dummy_vao);
     if (r->prog_3d) glDeleteProgram(r->prog_3d);
     if (r->prog_yuv) glDeleteProgram(r->prog_yuv);
@@ -583,7 +595,10 @@ bool dgs_r3d_load_scene(DgsRenderer3D *r, const DgsSceneWorld *scene, const char
         char mpath[512];
         snprintf(mpath, sizeof(mpath), "%s/meshes/%s.dmesh", data_dir, scene->mesh_names[i]);
         DgsMeshData md;
-        if (!dgs_dmesh_load(mpath, &md)) continue;
+        if (!dgs_dmesh_load(mpath, &md)) {
+            r->diag.failed_meshes++;
+            continue;
+        }
 
         int slot = r->num_gpu_meshes++;
         GpuMesh *gm = &r->gpu_meshes[slot];
@@ -601,16 +616,73 @@ bool dgs_r3d_load_scene(DgsRenderer3D *r, const DgsSceneWorld *scene, const char
             gm->submeshes[s].index_offset = md.submeshes[s].index_offset;
             gm->submeshes[s].index_count = md.submeshes[s].index_count;
             gm->submeshes[s].tex_idx = load_or_find_tex(r, md.submeshes[s].tex_name);
+            if (md.submeshes[s].tex_name[0] && gm->submeshes[s].tex_idx < 0) {
+                r->diag.failed_tex++;
+            }
             memcpy(gm->submeshes[s].tint, md.submeshes[s].tint, 16);
         }
         r->scene_mesh_map[i] = slot;
+        r->diag.scene_tris += md.num_indices / 3u;
         dgs_dmesh_free(&md);
     }
 
     for (uint32_t t = 0; t < scene->num_textures; t++) {
         r->scene_tex_map[t] = load_or_find_tex(r, scene->tex_names[t]);
+        if (scene->tex_names[t][0] && r->scene_tex_map[t] < 0) r->diag.failed_tex++;
     }
+    r->diag.num_gpu_meshes = r->num_gpu_meshes;
+    r->diag.num_gpu_tex = r->num_gpu_tex;
     return true;
+}
+
+void dgs_r3d_warmup(DgsRenderer3D *r) {
+    if (!r) return;
+    /* Preload primary UI textures so transitions never hitch on Switch SD card reads */
+    static const char *preload_ui[] = {
+        "AA_logo",
+        "BACCHUS_logo_mihon_EN",
+        "Bacchus_GUI_16_Title_NEWGAME_Button_Normal",
+        "Bacchus_GUI_16_Title_NEWGAME_Button_Hovered",
+        "title03_Button_Normal_",
+        "title03_Button_Hovered_",
+        "Base_Button_Normal_",
+        "Base_Button_Hovered_",
+        "Bacchus_GUI_01_DaialogueBASE-01_DialogueBox",
+        "Bacchus_GUI_01_DaialogueBASE-02_Fam_Obi",
+        "Bacchus_GUI_02_DaialogueSUB_DialogueBox_sub",
+        "Bacchus_GUI_08_Money_Money_obi",
+        "Bacchus_GUI_09_BOARDlayout_02_rule01",
+        "T_MainGame_BeforeStart_V2_Obi",
+        "line_alcohol",
+        "POSEMENU",
+        "EXPbar_Positive",
+        "EXPbar_Negative",
+        "obi_0316",
+        "zabuton_Normal",
+        "zabuton_Hover",
+        "T_CARD_I_00_Check_010_LEVEL1",
+        "T_CARD_I_01_Demonblessing_090_LEVEL1",
+        "T_CARD_I_01_Resetshot_100_LEVEL1",
+        "T_CARD_I_01_Cooldown_030_LEVEL1",
+        "T_CARD_I_01_Madnessbell_060_LEVEL1",
+        "T_ENDING_000", "T_ENDING_010", "T_ENDING_020", "T_ENDING_030",
+        "T_ENDING_040", "T_ENDING_050", "T_ENDING_060", "T_ENDING_070",
+        "T_ENDING_080", "T_ENDING_090", "T_ENDING_100",
+        "T_SPECIALART_000", "T_SPECIALART_010", "T_SPECIALART_020"
+    };
+    for (size_t i = 0; i < sizeof(preload_ui) / sizeof(preload_ui[0]); i++) {
+        (void)load_or_find_tex(r, preload_ui[i]);
+    }
+    r->diag.num_gpu_tex = r->num_gpu_tex;
+    r->diag.warmed_up = (r->prog_3d != 0 && r->prog_yuv != 0 && r->prog_2d != 0);
+}
+
+void dgs_r3d_get_diag(const DgsRenderer3D *r, DgsRendererDiag *out) {
+    if (!out) return;
+    memset(out, 0, sizeof(*out));
+    if (!r) return;
+    *out = r->diag;
+    out->num_gpu_tex = r->num_gpu_tex;
 }
 
 void dgs_r3d_begin_frame(DgsRenderer3D *r, DgsColor clear_col) {
@@ -682,7 +754,7 @@ void dgs_r3d_draw_world(DgsRenderer3D *r, int mode_flags, float time_sec) {
         lpos[lcnt * 3 + 1] = L->pos[1];
         lpos[lcnt * 3 + 2] = L->pos[2];
         float flick = 0.92f + 0.08f * sinf(time_sec * 5.3f + (float)i * 1.7f);
-        float boost = (L->intensity > 5.0f ? 1.4f : 1.0f) * flick;
+        float boost = flick * (L->intensity > 500.0f ? 2.1f : (L->intensity > 50.0f ? 1.55f : 1.15f));
         lcol[lcnt * 3 + 0] = L->color[0] * boost;
         lcol[lcnt * 3 + 1] = L->color[1] * boost * 0.92f;
         lcol[lcnt * 3 + 2] = L->color[2] * boost * 0.85f;
@@ -750,8 +822,8 @@ void dgs_r3d_draw_counter_glasses(DgsRenderer3D *r, const ShotGlass *glasses, in
     float x0 = -0.5f * (float)(count - 1) * spacing;
     for (int i = 0; i < count; i++) {
         float x = x0 + (float)i * spacing;
-        float y = 1.24f;
-        float z = -1.36f;
+        float y = 1.26f;
+        float z = -1.40f;
         float scale = 1.15f;
         if (i == selected_idx && !glasses[i].consumed && active_turn) {
             y += 0.03f + 0.015f * sinf(time_sec * 5.0f) + lift_anim * 0.12f;
@@ -823,10 +895,11 @@ static bool upload_yuv_to_gl(DgsRenderer3D *r, DgsVideoPlayer *vp) {
     bool dirty = false;
     if (!dgs_video_lock_yuv(vp, &y, &u, &v, &w, &h, &dirty)) return false;
 
-    if (dirty || w != r->yuv_tex_w || h != r->yuv_tex_h) {
+    if (dirty || vp != r->last_yuv_vp || w != r->yuv_tex_w || h != r->yuv_tex_h) {
         bool realloc_tex = (w != r->yuv_tex_w || h != r->yuv_tex_h);
         r->yuv_tex_w = w;
         r->yuv_tex_h = h;
+        r->last_yuv_vp = vp;
         const uint8_t *planes[3] = {y, u, v};
         const int pw[3] = {w, w / 2, w / 2};
         const int ph[3] = {h, h / 2, h / 2};
@@ -893,16 +966,13 @@ void dgs_r3d_draw_femme_billboard(DgsRenderer3D *r, DgsVideoPlayer *vp,
         1.0f, 1.0f, 1.0f, 0.0f,
         0.0f, 1.0f, 0.0f, 0.0f
     };
-    GLuint tvbo = 0;
-    glGenBuffers(1, &tvbo);
-    glBindBuffer(GL_ARRAY_BUFFER, tvbo);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(q3d), q3d, GL_STREAM_DRAW);
+    glBindBuffer(GL_ARRAY_BUFFER, r->stream_vbo);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(q3d), q3d);
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 16, (const void *)0);
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 16, (const void *)8);
     glDrawArrays(GL_TRIANGLES, 0, 6);
-    glDeleteBuffers(1, &tvbo);
     glActiveTexture(GL_TEXTURE0);
 }
 
@@ -945,16 +1015,13 @@ void dgs_r3d_draw_video_fullscreen(DgsRenderer3D *r, DgsVideoPlayer *vp, bool ch
     glUniform1f(r->uyuv_ck, chromakey ? 1.0f : 0.0f);
     glUniform1f(r->uyuv_alpha, 1.0f);
 
-    GLuint tvbo = 0;
-    glGenBuffers(1, &tvbo);
-    glBindBuffer(GL_ARRAY_BUFFER, tvbo);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(q), q, GL_STREAM_DRAW);
+    glBindBuffer(GL_ARRAY_BUFFER, r->stream_vbo);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(q), q);
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 16, (const void *)0);
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 16, (const void *)8);
     glDrawArrays(GL_TRIANGLES, 0, 6);
-    glDeleteBuffers(1, &tvbo);
     glActiveTexture(GL_TEXTURE0);
 }
 
@@ -1013,6 +1080,28 @@ void dgs_r3d_draw_sprite(DgsRenderer3D *r, const char *tex_stem, int x, int y, i
     int tid = load_or_find_tex(r, tex_stem);
     if (tid < 0) return;
     draw_2d_quad(r, (float)x, (float)y, (float)w, (float)h, tint, r->gpu_tex[tid].gl_id, 1);
+}
+
+void dgs_r3d_draw_sprite_fit(DgsRenderer3D *r, const char *tex_stem, int bx, int by, int bw, int bh, DgsColor tint) {
+    if (!r || !tex_stem || !tex_stem[0] || bw <= 0 || bh <= 0) return;
+    int tid = load_or_find_tex(r, tex_stem);
+    if (tid < 0) return;
+    int tw = r->gpu_tex[tid].w;
+    int th = r->gpu_tex[tid].h;
+    float dw = (float)bw;
+    float dh = (float)bh;
+    if (tw > 0 && th > 0) {
+        float sar = (float)tw / (float)th;
+        float dar = (float)bw / (float)bh;
+        if (sar > dar) {
+            dh = dw / sar;
+        } else {
+            dw = dh * sar;
+        }
+    }
+    float dx = (float)bx + ((float)bw - dw) * 0.5f;
+    float dy = (float)by + ((float)bh - dh) * 0.5f;
+    draw_2d_quad(r, dx, dy, dw, dh, tint, r->gpu_tex[tid].gl_id, 1);
 }
 
 static uint32_t fnv1a_str(const char *s) {

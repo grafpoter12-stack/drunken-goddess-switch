@@ -1,0 +1,87 @@
+{
+  "last_processes": [
+    {
+      "pid": 16617,
+      "ppid": 16610,
+      "rss_kb": 25736,
+      "vsz_kb": 260336,
+      "threads": 1,
+      "comm": "python3",
+      "args_redacted": "python3 /home/magister_fyoda/.local/share/Steam/steamapps/common/Proton - Experimental/proton waitforexitandrun /home/magister_fyoda/.local/share/Steam/steamapps/common/PUKEY_GODDESS_SHOT_TRICK/PUKEY_GODDESS_SHOT_TRICK.e",
+      "fd_count": 3
+    },
+    {
+      "pid": 16632,
+      "ppid": 16617,
+      "rss_kb": 60912,
+      "vsz_kb": 541736,
+      "threads": 3,
+      "comm": "steam.exe",
+      "args_redacted": "c:\\windows\\system32\\steam.exe /home/magister_fyoda/.local/share/Steam/steamapps/common/PUKEY_GODDESS_SHOT_TRICK/PUKEY_GODDESS_SHOT_TRICK.exe -windowed -ResX=1280 -ResY=720",
+      "fd_count": 42
+    },
+    {
+      "pid": 16634,
+      "ppid": 2102,
+      "rss_kb": 16452,
+      "vsz_kb": 18772,
+      "threads": 1,
+      "comm": "wineserver",
+      "args_redacted": "/home/magister_fyoda/.local/share/Steam/steamapps/common/Proton - Experimental/files/lib/wine/../../bin/wineserver",
+      "fd_count": 1774
+    },
+    {
+      "pid": 16648,
+      "ppid": 2102,
+      "rss_kb": 12584,
+      "vsz_kb": 708320,
+      "threads": 9,
+      "comm": "winedevice.exe",
+      "args_redacted": "C:\\windows\\system32\\winedevice.exe",
+      "fd_count": 56
+    },
+    {
+      "pid": 16677,
+      "ppid": 2102,
+      "rss_kb": 25372,
+      "vsz_kb": 944412,
+      "threads": 11,
+      "comm": "winedevice.exe",
+      "args_redacted": "C:\\windows\\system32\\winedevice.exe",
+      "fd_count": 71
+    },
+    {
+      "pid": 16719,
+      "ppid": 2102,
+      "rss_kb": 113836,
+      "vsz_kb": 1314112,
+      "threads": 12,
+      "comm": "xalia.exe",
+      "args_redacted": "\\\\?\\Z:\\home\\magister_fyoda\\.local\\share\\Steam\\steamapps\\common\\Proton - Experimental\\files\\share\\wine/../xalia/xalia.exe",
+      "fd_count": 93
+    },
+    {
+      "pid": 16726,
+      "ppid": 2102,
+      "rss_kb": 18372,
+      "vsz_kb": 324440,
+      "threads": 1,
+      "comm": "PUKEY_GODDESS_S",
+      "args_redacted": "Z:\\home\\magister_fyoda\\.local\\share\\Steam\\steamapps\\common\\PUKEY_GODDESS_SHOT_TRICK\\PUKEY_GODDESS_SHOT_TRICK.exe -windowed -ResX=1280 -ResY=720",
+      "fd_count": 19
+    },
+    {
+      "pid": 16739,
+      "ppid": 2102,
+      "rss_kb": 610440,
+      "vsz_kb": 54294316,
+      "threads": 49,
+      "comm": "GameThread",
+      "args_redacted": "Z:\\home\\magister_fyoda\\.local\\share\\Steam\\steamapps\\common\\PUKEY_GODDESS_SHOT_TRICK\\PUKEY_GODDESS_SHOT_TRICK\\Binaries\\Win64\\PUKEY_GODDESS_SHOT_TRICK-Win64-Shipping.exe PUKEY_GODDESS_SHOT_TRICK -windowed -ResX=1280 -ResY=",
+      "fd_count": 350
+    }
+  ],
+  "shipping_pid": 16739,
+  "loaded_modules_count": 0,
+  "loaded_modules": []
+}

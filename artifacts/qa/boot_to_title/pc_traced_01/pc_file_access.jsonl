@@ -1,0 +1,494 @@
+{"source": "proton_log", "raw": "SteamGameId: 4150720"}
+{"source": "proton_log", "raw": "Command: ['/home/magister_fyoda/.local/share/Steam/steamapps/common/PUKEY_GODDESS_SHOT_TRICK/PUKEY_GODDESS_SHOT_TRICK.exe', '-windowed', '-ResX=1280', '-ResY=720']"}
+{"source": "proton_log", "raw": "PATH: /home/magister_fyoda/.local/share/Steam/steamapps/common/Proton - Experimental/files/bin/:/home/magister_fyoda/.gemini/antigravity-cli/bin:/home/magister_fyoda/.local/bin:/home/magister_fyoda/.local/bin:/usr/local/bin:/usr/bin"}
+{"source": "proton_log", "raw": "8154.903:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\wineboot.exe\" at 0000000140000000: builtin"}
+{"source": "proton_log", "raw": "8154.903:0028:002c:trace:loaddll:build_ntdll_module Loaded L\"C:\\\\windows\\\\system32\\\\ntdll.dll\" at 00006FFFFFF30000: builtin"}
+{"source": "proton_log", "raw": "8154.905:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernelbase.dll\" at 00006FFFFFBF0000: builtin"}
+{"source": "proton_log", "raw": "8154.905:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernel32.dll\" at 00006FFFFFEB0000: builtin"}
+{"source": "proton_log", "raw": "8154.909:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msvcrt.dll\" at 00006FFFFFAE0000: builtin"}
+{"source": "proton_log", "raw": "8154.912:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ucrtbase.dll\" at 00006FFFFF9B0000: builtin"}
+{"source": "proton_log", "raw": "8154.913:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\sechost.dll\" at 00006FFFFFAA0000: builtin"}
+{"source": "proton_log", "raw": "8154.913:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\advapi32.dll\" at 00006FFFFFBA0000: builtin"}
+{"source": "proton_log", "raw": "8154.915:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cryptbase.dll\" at 00006FFFFF990000: builtin"}
+{"source": "proton_log", "raw": "8154.917:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ws2_32.dll\" at 00006FFFFF950000: builtin"}
+{"source": "proton_log", "raw": "8154.962:0030:0034:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\services.exe\" at 0000000140000000: builtin"}
+{"source": "proton_log", "raw": "8154.962:0030:0034:trace:loaddll:build_ntdll_module Loaded L\"C:\\\\windows\\\\system32\\\\ntdll.dll\" at 00006FFFFFF30000: builtin"}
+{"source": "proton_log", "raw": "8154.970:0030:0034:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernelbase.dll\" at 00006FFFFFBF0000: builtin"}
+{"source": "proton_log", "raw": "8154.970:0030:0034:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernel32.dll\" at 00006FFFFFEB0000: builtin"}
+{"source": "proton_log", "raw": "8154.977:0030:0034:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msvcrt.dll\" at 00006FFFFFAE0000: builtin"}
+{"source": "proton_log", "raw": "8154.983:0030:0034:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ucrtbase.dll\" at 00006FFFFF9B0000: builtin"}
+{"source": "proton_log", "raw": "8154.983:0030:0034:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\sechost.dll\" at 00006FFFFFAA0000: builtin"}
+{"source": "proton_log", "raw": "8154.983:0030:0034:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\advapi32.dll\" at 00006FFFFFBA0000: builtin"}
+{"source": "proton_log", "raw": "8154.986:0030:0034:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cryptbase.dll\" at 00006FFFFF990000: builtin"}
+{"source": "proton_log", "raw": "8154.986:0030:0034:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\rpcrt4.dll\" at 00006FFFFF8B0000: builtin"}
+{"source": "proton_log", "raw": "8154.988:0030:0034:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cfgmgr32.dll\" at 00006FFFFF7E0000: builtin"}
+{"source": "proton_log", "raw": "8154.989:0030:0034:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\setupapi.dll\" at 00006FFFFF820000: builtin"}
+{"source": "proton_log", "raw": "8154.991:0030:0034:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\userenv.dll\" at 00006FFFFF7C0000: builtin"}
+{"source": "proton_log", "raw": "8155.051:003c:0040:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\winedevice.exe\" at 0000000140000000: builtin"}
+{"source": "proton_log", "raw": "8155.051:003c:0040:trace:loaddll:build_ntdll_module Loaded L\"C:\\\\windows\\\\system32\\\\ntdll.dll\" at 00006FFFFFF30000: builtin"}
+{"source": "proton_log", "raw": "8155.054:003c:0040:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernelbase.dll\" at 00006FFFFFBF0000: builtin"}
+{"source": "proton_log", "raw": "8155.054:003c:0040:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernel32.dll\" at 00006FFFFFEB0000: builtin"}
+{"source": "proton_log", "raw": "8155.062:003c:0040:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msvcrt.dll\" at 00006FFFFFAE0000: builtin"}
+{"source": "proton_log", "raw": "8155.065:003c:0040:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ucrtbase.dll\" at 00006FFFFF9B0000: builtin"}
+{"source": "proton_log", "raw": "8155.065:003c:0040:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\sechost.dll\" at 00006FFFFFAA0000: builtin"}
+{"source": "proton_log", "raw": "8155.065:003c:0040:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\advapi32.dll\" at 00006FFFFFBA0000: builtin"}
+{"source": "proton_log", "raw": "8155.067:003c:0040:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cryptbase.dll\" at 00006FFFFF990000: builtin"}
+{"source": "proton_log", "raw": "8155.067:003c:0040:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ntoskrnl.exe\" at 00006FFFFF740000: builtin"}
+{"source": "proton_log", "raw": "8155.075:003c:0040:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\rpcrt4.dll\" at 00006FFFFF8B0000: builtin"}
+{"source": "proton_log", "raw": "8155.115:003c:004c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\drivers\\\\mountmgr.sys\" at 00006FFFFF710000: builtin"}
+{"source": "proton_log", "raw": "8155.162:003c:004c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cfgmgr32.dll\" at 00006FFFFF7E0000: builtin"}
+{"source": "proton_log", "raw": "8155.163:003c:004c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\setupapi.dll\" at 00006FFFFF820000: builtin"}
+{"source": "proton_log", "raw": "8155.221:0064:0068:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\plugplay.exe\" at 0000000140000000: builtin"}
+{"source": "proton_log", "raw": "8155.221:0064:0068:trace:loaddll:build_ntdll_module Loaded L\"C:\\\\windows\\\\system32\\\\ntdll.dll\" at 00006FFFFFF30000: builtin"}
+{"source": "proton_log", "raw": "8155.229:0064:0068:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernelbase.dll\" at 00006FFFFFBF0000: builtin"}
+{"source": "proton_log", "raw": "8155.229:0064:0068:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernel32.dll\" at 00006FFFFFEB0000: builtin"}
+{"source": "proton_log", "raw": "8155.238:0064:0068:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msvcrt.dll\" at 00006FFFFFAE0000: builtin"}
+{"source": "proton_log", "raw": "8155.253:0064:0068:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ucrtbase.dll\" at 00006FFFFF9B0000: builtin"}
+{"source": "proton_log", "raw": "8155.254:0064:0068:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\sechost.dll\" at 00006FFFFFAA0000: builtin"}
+{"source": "proton_log", "raw": "8155.254:0064:0068:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\advapi32.dll\" at 00006FFFFFBA0000: builtin"}
+{"source": "proton_log", "raw": "8155.272:0064:0068:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cryptbase.dll\" at 00006FFFFF990000: builtin"}
+{"source": "proton_log", "raw": "8155.273:0064:0068:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\rpcrt4.dll\" at 00006FFFFF8B0000: builtin"}
+{"source": "proton_log", "raw": "8155.288:0064:0068:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\win32u.dll\" at 00006FFFFF450000: builtin"}
+{"source": "proton_log", "raw": "8155.288:0064:0068:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\gdi32.dll\" at 00006FFFFF4A0000: builtin"}
+{"source": "proton_log", "raw": "8155.292:0064:0068:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\user32.dll\" at 00006FFFFF540000: builtin"}
+{"source": "proton_log", "raw": "8155.590:0064:0068:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\imm32.dll\" at 00006FFFFF420000: builtin"}
+{"source": "proton_log", "raw": "8155.646:007c:0080:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\svchost.exe\" at 0000000140000000: builtin"}
+{"source": "proton_log", "raw": "8155.646:007c:0080:trace:loaddll:build_ntdll_module Loaded L\"C:\\\\windows\\\\system32\\\\ntdll.dll\" at 00006FFFFFF30000: builtin"}
+{"source": "proton_log", "raw": "8155.649:007c:0080:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernelbase.dll\" at 00006FFFFFBF0000: builtin"}
+{"source": "proton_log", "raw": "8155.649:007c:0080:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernel32.dll\" at 00006FFFFFEB0000: builtin"}
+{"source": "proton_log", "raw": "8155.653:007c:0080:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msvcrt.dll\" at 00006FFFFFAE0000: builtin"}
+{"source": "proton_log", "raw": "8155.656:007c:0080:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ucrtbase.dll\" at 00006FFFFF9B0000: builtin"}
+{"source": "proton_log", "raw": "8155.656:007c:0080:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\sechost.dll\" at 00006FFFFFAA0000: builtin"}
+{"source": "proton_log", "raw": "8155.656:007c:0080:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\advapi32.dll\" at 00006FFFFFBA0000: builtin"}
+{"source": "proton_log", "raw": "8155.663:007c:0080:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\wevtsvc.dll\" at 00006FFFFF400000: builtin"}
+{"source": "proton_log", "raw": "8155.665:007c:0080:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cryptbase.dll\" at 00006FFFFF990000: builtin"}
+{"source": "proton_log", "raw": "8155.665:007c:0080:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\rpcrt4.dll\" at 00006FFFFF8B0000: builtin"}
+{"source": "proton_log", "raw": "8155.699:003c:004c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\drivers\\\\nsiproxy.sys\" at 00006FFFFF3E0000: builtin"}
+{"source": "proton_log", "raw": "8155.712:003c:004c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\dnsapi.dll\" at 00006FFFFF340000: builtin"}
+{"source": "proton_log", "raw": "8155.713:003c:004c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\nsi.dll\" at 00006FFFFF320000: builtin"}
+{"source": "proton_log", "raw": "8155.714:003c:004c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ws2_32.dll\" at 00006FFFFF950000: builtin"}
+{"source": "proton_log", "raw": "8155.715:003c:004c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\iphlpapi.dll\" at 00006FFFFF370000: builtin"}
+{"source": "proton_log", "raw": "8155.715:003c:004c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\drivers\\\\ndis.sys\" at 00006FFFFF3B0000: builtin"}
+{"source": "proton_log", "raw": "8155.743:0098:009c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\winedevice.exe\" at 0000000140000000: builtin"}
+{"source": "proton_log", "raw": "8155.743:0098:009c:trace:loaddll:build_ntdll_module Loaded L\"C:\\\\windows\\\\system32\\\\ntdll.dll\" at 00006FFFFFF30000: builtin"}
+{"source": "proton_log", "raw": "8155.745:0098:009c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernelbase.dll\" at 00006FFFFFBF0000: builtin"}
+{"source": "proton_log", "raw": "8155.745:0098:009c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernel32.dll\" at 00006FFFFFEB0000: builtin"}
+{"source": "proton_log", "raw": "8155.755:0098:009c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msvcrt.dll\" at 00006FFFFFAE0000: builtin"}
+{"source": "proton_log", "raw": "8155.757:0098:009c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ucrtbase.dll\" at 00006FFFFF9B0000: builtin"}
+{"source": "proton_log", "raw": "8155.757:0098:009c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\sechost.dll\" at 00006FFFFFAA0000: builtin"}
+{"source": "proton_log", "raw": "8155.757:0098:009c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\advapi32.dll\" at 00006FFFFFBA0000: builtin"}
+{"source": "proton_log", "raw": "8155.760:0098:009c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cryptbase.dll\" at 00006FFFFF990000: builtin"}
+{"source": "proton_log", "raw": "8155.760:0098:009c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ntoskrnl.exe\" at 00006FFFFF740000: builtin"}
+{"source": "proton_log", "raw": "8155.769:0098:009c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\rpcrt4.dll\" at 00006FFFFF8B0000: builtin"}
+{"source": "proton_log", "raw": "8155.807:0098:00a4:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\drivers\\\\hidparse.sys\" at 00006FFFFF2D0000: builtin"}
+{"source": "proton_log", "raw": "8155.807:0098:00a4:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\drivers\\\\winebus.sys\" at 00006FFFFF300000: builtin"}
+{"source": "proton_log", "raw": "8155.810:0098:00a4:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cfgmgr32.dll\" at 00006FFFFF7E0000: builtin"}
+{"source": "proton_log", "raw": "8155.810:0098:00a4:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\setupapi.dll\" at 00006FFFFF820000: builtin"}
+{"source": "proton_log", "raw": "8155.849:0098:00ac:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\win32u.dll\" at 00006FFFFF450000: builtin"}
+{"source": "proton_log", "raw": "8155.850:0098:00ac:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\gdi32.dll\" at 00006FFFFF4A0000: builtin"}
+{"source": "proton_log", "raw": "8155.850:0098:00ac:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\user32.dll\" at 00006FFFFF540000: builtin"}
+{"source": "proton_log", "raw": "8155.850:0098:00ac:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\drivers\\\\hidclass.sys\" at 00006FFFFF290000: builtin"}
+{"source": "proton_log", "raw": "8155.850:0098:00ac:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\drivers\\\\winehid.sys\" at 00006FFFFF2B0000: builtin"}
+{"source": "proton_log", "raw": "8156.061:0098:00ac:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\imm32.dll\" at 00006FFFFF420000: builtin"}
+{"source": "proton_log", "raw": "8156.150:0098:00a4:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\drivers\\\\wineusb.sys\" at 00006FFFFF270000: builtin"}
+{"source": "proton_log", "raw": "8156.217:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\win32u.dll\" at 00006FFFFF450000: builtin"}
+{"source": "proton_log", "raw": "8156.218:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\user32.dll\" at 00006FFFFF540000: builtin"}
+{"source": "proton_log", "raw": "8156.218:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\gdi32.dll\" at 00006FFFFF4A0000: builtin"}
+{"source": "proton_log", "raw": "8156.220:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shcore.dll\" at 00006FFFFE890000: builtin"}
+{"source": "proton_log", "raw": "8156.221:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shlwapi.dll\" at 00006FFFFE8C0000: builtin"}
+{"source": "proton_log", "raw": "8156.221:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shell32.dll\" at 00006FFFFE920000: builtin"}
+{"source": "proton_log", "raw": "8156.382:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\imm32.dll\" at 00006FFFFF420000: builtin"}
+{"source": "proton_log", "raw": "8156.389:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\rpcrt4.dll\" at 00006FFFFF8B0000: builtin"}
+{"source": "proton_log", "raw": "8156.390:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\combase.dll\" at 00006FFFFE750000: builtin"}
+{"source": "proton_log", "raw": "8156.391:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\coml2.dll\" at 00006FFFFE720000: builtin"}
+{"source": "proton_log", "raw": "8156.392:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ole32.dll\" at 00006FFFFE7C0000: builtin"}
+{"source": "proton_log", "raw": "8156.479:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\mpr.dll\" at 00006FFFFE1C0000: builtin"}
+{"source": "proton_log", "raw": "8156.480:0028:002c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\wininet.dll\" at 00006FFFFE1F0000: builtin"}
+{"source": "proton_log", "raw": "8156.500:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\steam.exe\" at 0000000140000000: builtin"}
+{"source": "proton_log", "raw": "8156.500:0020:0024:trace:loaddll:build_ntdll_module Loaded L\"C:\\\\windows\\\\system32\\\\ntdll.dll\" at 00006FFFFFF30000: builtin"}
+{"source": "proton_log", "raw": "8156.502:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernelbase.dll\" at 00006FFFFFBF0000: builtin"}
+{"source": "proton_log", "raw": "8156.502:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernel32.dll\" at 00006FFFFFEB0000: builtin"}
+{"source": "proton_log", "raw": "8156.506:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msvcrt.dll\" at 00006FFFFFAE0000: builtin"}
+{"source": "proton_log", "raw": "8156.508:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ucrtbase.dll\" at 00006FFFFF9B0000: builtin"}
+{"source": "proton_log", "raw": "8156.508:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\sechost.dll\" at 00006FFFFFAA0000: builtin"}
+{"source": "proton_log", "raw": "8156.508:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\advapi32.dll\" at 00006FFFFFBA0000: builtin"}
+{"source": "proton_log", "raw": "8156.510:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cabinet.dll\" at 00006FFFFE120000: builtin"}
+{"source": "proton_log", "raw": "8156.515:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\win32u.dll\" at 00006FFFFF450000: builtin"}
+{"source": "proton_log", "raw": "8156.516:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\user32.dll\" at 00006FFFFF540000: builtin"}
+{"source": "proton_log", "raw": "8156.516:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\gdi32.dll\" at 00006FFFFF4A0000: builtin"}
+{"source": "proton_log", "raw": "8156.516:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\comctl32.dll\" at 00006FFFFDFF0000: builtin"}
+{"source": "proton_log", "raw": "8156.519:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cryptbase.dll\" at 00006FFFFF990000: builtin"}
+{"source": "proton_log", "raw": "8156.519:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\bcrypt.dll\" at 00006FFFFDED0000: builtin"}
+{"source": "proton_log", "raw": "8156.519:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\crypt32.dll\" at 00006FFFFDF00000: builtin"}
+{"source": "proton_log", "raw": "8156.520:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\imagehlp.dll\" at 00006FFFFE520000: builtin"}
+{"source": "proton_log", "raw": "8156.521:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\mspatcha.dll\" at 00006FFFFDEB0000: builtin"}
+{"source": "proton_log", "raw": "8156.521:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\odbccp32.dll\" at 00006FFFFDE80000: builtin"}
+{"source": "proton_log", "raw": "8156.523:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\rpcrt4.dll\" at 00006FFFFF8B0000: builtin"}
+{"source": "proton_log", "raw": "8156.524:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\combase.dll\" at 00006FFFFE750000: builtin"}
+{"source": "proton_log", "raw": "8156.524:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\coml2.dll\" at 00006FFFFE720000: builtin"}
+{"source": "proton_log", "raw": "8156.524:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ole32.dll\" at 00006FFFFE7C0000: builtin"}
+{"source": "proton_log", "raw": "8156.525:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\oleaut32.dll\" at 00006FFFFE3E0000: builtin"}
+{"source": "proton_log", "raw": "8156.528:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shcore.dll\" at 00006FFFFE890000: builtin"}
+{"source": "proton_log", "raw": "8156.528:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shlwapi.dll\" at 00006FFFFE8C0000: builtin"}
+{"source": "proton_log", "raw": "8156.529:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shell32.dll\" at 00006FFFFE920000: builtin"}
+{"source": "proton_log", "raw": "8156.529:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\sxs.dll\" at 00006FFFFDE60000: builtin"}
+{"source": "proton_log", "raw": "8156.533:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\mpr.dll\" at 00006FFFFDD00000: builtin"}
+{"source": "proton_log", "raw": "8156.533:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ws2_32.dll\" at 00006FFFFF950000: builtin"}
+{"source": "proton_log", "raw": "8156.534:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\wininet.dll\" at 00006FFFFDD30000: builtin"}
+{"source": "proton_log", "raw": "8156.534:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\urlmon.dll\" at 00006FFFFDDD0000: builtin"}
+{"source": "proton_log", "raw": "8156.535:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\version.dll\" at 00006FFFFDCE0000: builtin"}
+{"source": "proton_log", "raw": "8156.537:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\wintrust.dll\" at 00006FFFFDCA0000: builtin"}
+{"source": "proton_log", "raw": "8156.537:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msi.dll\" at 00006FFFFE150000: builtin"}
+{"source": "proton_log", "raw": "8156.687:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\imm32.dll\" at 00006FFFFF420000: builtin"}
+{"source": "proton_log", "raw": "8156.716:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\explorer.exe\" at 0000000140000000: builtin"}
+{"source": "proton_log", "raw": "8156.716:00dc:00e0:trace:loaddll:build_ntdll_module Loaded L\"C:\\\\windows\\\\system32\\\\ntdll.dll\" at 00006FFFFFF30000: builtin"}
+{"source": "proton_log", "raw": "8156.720:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernelbase.dll\" at 00006FFFFFBF0000: builtin"}
+{"source": "proton_log", "raw": "8156.720:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernel32.dll\" at 00006FFFFFEB0000: builtin"}
+{"source": "proton_log", "raw": "8156.727:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msvcrt.dll\" at 00006FFFFFAE0000: builtin"}
+{"source": "proton_log", "raw": "8156.731:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ucrtbase.dll\" at 00006FFFFF9B0000: builtin"}
+{"source": "proton_log", "raw": "8156.731:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\sechost.dll\" at 00006FFFFFAA0000: builtin"}
+{"source": "proton_log", "raw": "8156.731:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\advapi32.dll\" at 00006FFFFFBA0000: builtin"}
+{"source": "proton_log", "raw": "8156.738:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\win32u.dll\" at 00006FFFFF450000: builtin"}
+{"source": "proton_log", "raw": "8156.739:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\user32.dll\" at 00006FFFFF540000: builtin"}
+{"source": "proton_log", "raw": "8156.739:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\gdi32.dll\" at 00006FFFFF4A0000: builtin"}
+{"source": "proton_log", "raw": "8156.741:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cryptbase.dll\" at 00006FFFFF990000: builtin"}
+{"source": "proton_log", "raw": "8156.742:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\rpcrt4.dll\" at 00006FFFFF8B0000: builtin"}
+{"source": "proton_log", "raw": "8156.944:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\imm32.dll\" at 00006FFFFF420000: builtin"}
+{"source": "proton_log", "raw": "8156.950:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\winex11.drv\" at 00006FFFFDC80000: builtin"}
+{"source": "proton_log", "raw": "8157.349:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\uxtheme.dll\" at 00006FFFFDC30000: builtin"}
+{"source": "proton_log", "raw": "8157.409:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shcore.dll\" at 00006FFFFE890000: builtin"}
+{"source": "proton_log", "raw": "8157.409:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shlwapi.dll\" at 00006FFFFE8C0000: builtin"}
+{"source": "proton_log", "raw": "8157.409:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shell32.dll\" at 00006FFFFE920000: builtin"}
+{"source": "proton_log", "raw": "8157.425:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\combase.dll\" at 00006FFFFE750000: builtin"}
+{"source": "proton_log", "raw": "8157.426:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\coml2.dll\" at 00006FFFFE720000: builtin"}
+{"source": "proton_log", "raw": "8157.426:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ole32.dll\" at 00006FFFFE7C0000: builtin"}
+{"source": "proton_log", "raw": "8157.434:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\oleaut32.dll\" at 00006FFFFE3E0000: builtin"}
+{"source": "proton_log", "raw": "8157.435:00dc:00e0:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\actxprxy.dll\" at 00006FFFFDBD0000: builtin"}
+{"source": "proton_log", "raw": "8157.491:00f4:00f8:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\rpcss.exe\" at 0000000140000000: builtin"}
+{"source": "proton_log", "raw": "8157.491:00f4:00f8:trace:loaddll:build_ntdll_module Loaded L\"C:\\\\windows\\\\system32\\\\ntdll.dll\" at 00006FFFFFF30000: builtin"}
+{"source": "proton_log", "raw": "8157.495:00f4:00f8:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernelbase.dll\" at 00006FFFFFBF0000: builtin"}
+{"source": "proton_log", "raw": "8157.496:00f4:00f8:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernel32.dll\" at 00006FFFFFEB0000: builtin"}
+{"source": "proton_log", "raw": "8157.505:00f4:00f8:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msvcrt.dll\" at 00006FFFFFAE0000: builtin"}
+{"source": "proton_log", "raw": "8157.509:00f4:00f8:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ucrtbase.dll\" at 00006FFFFF9B0000: builtin"}
+{"source": "proton_log", "raw": "8157.509:00f4:00f8:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\sechost.dll\" at 00006FFFFFAA0000: builtin"}
+{"source": "proton_log", "raw": "8157.510:00f4:00f8:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\advapi32.dll\" at 00006FFFFFBA0000: builtin"}
+{"source": "proton_log", "raw": "8157.513:00f4:00f8:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cryptbase.dll\" at 00006FFFFF990000: builtin"}
+{"source": "proton_log", "raw": "8157.513:00f4:00f8:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\rpcrt4.dll\" at 00006FFFFF8B0000: builtin"}
+{"source": "proton_log", "raw": "8157.629:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\tabtip.exe\" at 0000000140000000: builtin"}
+{"source": "proton_log", "raw": "8157.629:0118:011c:trace:loaddll:build_ntdll_module Loaded L\"C:\\\\windows\\\\system32\\\\ntdll.dll\" at 00006FFFFFF30000: builtin"}
+{"source": "proton_log", "raw": "8157.630:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernelbase.dll\" at 00006FFFFFBF0000: builtin"}
+{"source": "proton_log", "raw": "8157.630:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernel32.dll\" at 00006FFFFFEB0000: builtin"}
+{"source": "proton_log", "raw": "8157.634:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msvcrt.dll\" at 00006FFFFFAE0000: builtin"}
+{"source": "proton_log", "raw": "8157.638:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ucrtbase.dll\" at 00006FFFFF9B0000: builtin"}
+{"source": "proton_log", "raw": "8157.638:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\sechost.dll\" at 00006FFFFFAA0000: builtin"}
+{"source": "proton_log", "raw": "8157.639:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\advapi32.dll\" at 00006FFFFFBA0000: builtin"}
+{"source": "proton_log", "raw": "8157.644:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\win32u.dll\" at 00006FFFFF450000: builtin"}
+{"source": "proton_log", "raw": "8157.645:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\user32.dll\" at 00006FFFFF540000: builtin"}
+{"source": "proton_log", "raw": "8157.645:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\gdi32.dll\" at 00006FFFFF4A0000: builtin"}
+{"source": "proton_log", "raw": "8157.649:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cryptbase.dll\" at 00006FFFFF990000: builtin"}
+{"source": "proton_log", "raw": "8157.650:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\rpcrt4.dll\" at 00006FFFFF8B0000: builtin"}
+{"source": "proton_log", "raw": "8157.650:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\combase.dll\" at 00006FFFFE750000: builtin"}
+{"source": "proton_log", "raw": "8157.651:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\coml2.dll\" at 00006FFFFE720000: builtin"}
+{"source": "proton_log", "raw": "8157.651:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ole32.dll\" at 00006FFFFE7C0000: builtin"}
+{"source": "proton_log", "raw": "8157.655:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\oleaut32.dll\" at 00006FFFFE3E0000: builtin"}
+{"source": "proton_log", "raw": "8157.665:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shcore.dll\" at 00006FFFFE890000: builtin"}
+{"source": "proton_log", "raw": "8157.666:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shlwapi.dll\" at 00006FFFFE8C0000: builtin"}
+{"source": "proton_log", "raw": "8157.666:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shell32.dll\" at 00006FFFFE920000: builtin"}
+{"source": "proton_log", "raw": "8157.928:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\imm32.dll\" at 00006FFFFF420000: builtin"}
+{"source": "proton_log", "raw": "8157.931:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\oleacc.dll\" at 00006FFFFDAF0000: builtin"}
+{"source": "proton_log", "raw": "8157.932:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\uiautomationcore.dll\" at 00006FFFFDB40000: builtin"}
+{"source": "proton_log", "raw": "8157.932:00dc:00e0:fixme:file:GetLongPathNameW UNC pathname L\"\\\\\\\\?\\\\Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\Proton - Experimental\\\\files\\\\share\\\\wine/../xalia/xalia.exe\""}
+{"source": "proton_log", "raw": "8157.938:00dc:00e0:fixme:file:GetLongPathNameW UNC pathname L\"\\\\\\\\?\\\\Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\Proton - Experimental\\\\files\\\\share\\\\wine/../xalia/xalia.exe\""}
+{"source": "proton_log", "raw": "8157.938:00dc:00e0:fixme:file:GetLongPathNameW UNC pathname L\"\\\\\\\\?\\\\Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\Proton - Experimental\\\\files\\\\share\\\\wine/../xalia/xalia.exe\""}
+{"source": "proton_log", "raw": "8157.964:0120:0124:trace:loaddll:build_module Loaded L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\Proton - Experimental\\\\files\\\\share\\\\xalia\\\\xalia.exe\" at 0000000000400000: native"}
+{"source": "proton_log", "raw": "8157.964:0120:0124:trace:loaddll:build_ntdll_module Loaded L\"C:\\\\windows\\\\system32\\\\ntdll.dll\" at 00006FFFFFF30000: builtin"}
+{"source": "proton_log", "raw": "8157.973:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernelbase.dll\" at 00006FFFFFBF0000: builtin"}
+{"source": "proton_log", "raw": "8157.973:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernel32.dll\" at 00006FFFFFEB0000: builtin"}
+{"source": "proton_log", "raw": "8157.974:0118:011c:trace:loaddll:build_module Loaded L\"c:\\\\windows\\\\system32\\\\winex11.drv\" at 00006FFFFDC80000: builtin"}
+{"source": "proton_log", "raw": "8157.984:0020:0024:trace:loaddll:build_module Loaded L\"c:\\\\windows\\\\system32\\\\winex11.drv\" at 00006FFFFDC80000: builtin"}
+{"source": "proton_log", "raw": "8157.986:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msvcrt.dll\" at 00006FFFFFAE0000: builtin"}
+{"source": "proton_log", "raw": "8157.992:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ucrtbase.dll\" at 00006FFFFF9B0000: builtin"}
+{"source": "proton_log", "raw": "8157.994:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\sechost.dll\" at 00006FFFFFAA0000: builtin"}
+{"source": "proton_log", "raw": "8157.994:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\advapi32.dll\" at 00006FFFFFBA0000: builtin"}
+{"source": "proton_log", "raw": "8157.996:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\dbghelp.dll\" at 00006FFFFDA00000: builtin"}
+{"source": "proton_log", "raw": "8158.007:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\win32u.dll\" at 00006FFFFF450000: builtin"}
+{"source": "proton_log", "raw": "8158.008:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\user32.dll\" at 00006FFFFF540000: builtin"}
+{"source": "proton_log", "raw": "8158.009:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\gdi32.dll\" at 00006FFFFF4A0000: builtin"}
+{"source": "proton_log", "raw": "8158.016:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cryptbase.dll\" at 00006FFFFF990000: builtin"}
+{"source": "proton_log", "raw": "8158.016:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\rpcrt4.dll\" at 00006FFFFF8B0000: builtin"}
+{"source": "proton_log", "raw": "8158.016:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\combase.dll\" at 00006FFFFE750000: builtin"}
+{"source": "proton_log", "raw": "8158.017:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\coml2.dll\" at 00006FFFFE720000: builtin"}
+{"source": "proton_log", "raw": "8158.017:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ole32.dll\" at 00006FFFFE7C0000: builtin"}
+{"source": "proton_log", "raw": "8158.019:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shcore.dll\" at 00006FFFFE890000: builtin"}
+{"source": "proton_log", "raw": "8158.020:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shlwapi.dll\" at 00006FFFFE8C0000: builtin"}
+{"source": "proton_log", "raw": "8158.020:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shell32.dll\" at 00006FFFFE920000: builtin"}
+{"source": "proton_log", "raw": "8158.020:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\mscoree.dll\" at 00006FFFFDAA0000: builtin"}
+{"source": "proton_log", "raw": "8158.083:0118:011c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\uxtheme.dll\" at 00006FFFFDC30000: builtin"}
+{"source": "proton_log", "raw": "8158.089:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\uxtheme.dll\" at 00006FFFFDC30000: builtin"}
+{"source": "proton_log", "raw": "8158.121:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\lsteamclient.dll\" at 00006FFFFD790000: builtin"}
+{"source": "proton_log", "raw": "8158.185:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\imm32.dll\" at 00006FFFFF420000: builtin"}
+{"source": "proton_log", "raw": "8158.186:0120:0124:trace:mscoree:_CorExeMain L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\Proton - Experimental\\\\files\\\\share\\\\xalia\\\\xalia.exe\" argc=1"}
+{"source": "proton_log", "raw": "8158.186:0120:0124:trace:mscoree:CreateConfigStream (L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\Proton - Experimental\\\\files\\\\share\\\\xalia\\\\xalia.exe.config\", 00000000005FF9F8)"}
+{"source": "proton_log", "raw": "8158.196:0120:0124:trace:loaddll:build_module Loaded L\"c:\\\\windows\\\\system32\\\\winex11.drv\" at 00006FFFFDC80000: builtin"}
+{"source": "proton_log", "raw": "8158.205:0020:0024:err:steamclient:steamclient_init_registry Failed to connect to Steam"}
+{"source": "proton_log", "raw": "8158.206:0020:0024:trace:loaddll:free_modref Unloaded module L\"C:\\\\windows\\\\system32\\\\lsteamclient.dll\" : builtin"}
+{"source": "proton_log", "raw": "8158.214:0020:0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\vrclient_x64.dll\" at 00006FFFFD7A0000: builtin"}
+{"source": "proton_log", "raw": "8158.216:0020:0024:trace:loaddll:free_modref Unloaded module L\"C:\\\\windows\\\\system32\\\\vrclient_x64.dll\" : builtin"}
+{"source": "proton_log", "raw": "8158.277:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\uxtheme.dll\" at 00006FFFFDC30000: builtin"}
+{"source": "proton_log", "raw": "8158.282:0138:013c:trace:loaddll:build_module Loaded L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\PUKEY_GODDESS_SHOT_TRICK\\\\PUKEY_GODDESS_SHOT_TRICK.exe\" at 0000000140000000: native"}
+{"source": "proton_log", "raw": "8158.282:0138:013c:trace:loaddll:build_ntdll_module Loaded L\"C:\\\\windows\\\\system32\\\\ntdll.dll\" at 00006FFFFFF30000: builtin"}
+{"source": "proton_log", "raw": "8158.288:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernelbase.dll\" at 00006FFFFFBF0000: builtin"}
+{"source": "proton_log", "raw": "8158.289:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernel32.dll\" at 00006FFFFFEB0000: builtin"}
+{"source": "proton_log", "raw": "8158.309:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\oleaut32.dll\" at 00006FFFFE3E0000: builtin"}
+{"source": "proton_log", "raw": "8158.311:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\rtworkq.dll\" at 00006FFFFD7B0000: builtin"}
+{"source": "proton_log", "raw": "8158.319:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msvcrt.dll\" at 00006FFFFFAE0000: builtin"}
+{"source": "proton_log", "raw": "8158.319:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\mpr.dll\" at 00006FFFFDD00000: builtin"}
+{"source": "proton_log", "raw": "8158.321:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ws2_32.dll\" at 00006FFFFF950000: builtin"}
+{"source": "proton_log", "raw": "8158.321:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\wininet.dll\" at 00006FFFFDD30000: builtin"}
+{"source": "proton_log", "raw": "8158.321:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\urlmon.dll\" at 00006FFFFDDD0000: builtin"}
+{"source": "proton_log", "raw": "8158.322:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msxml3.dll\" at 00006FFFFD7E0000: builtin"}
+{"source": "proton_log", "raw": "8158.332:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ucrtbase.dll\" at 00006FFFFF9B0000: builtin"}
+{"source": "proton_log", "raw": "8158.332:0120:0124:trace:mscoree:CreateConfigStream (L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\Proton - Experimental\\\\files\\\\share\\\\xalia\\\\xalia.exe.config\", 00000000005FF528)"}
+{"source": "proton_log", "raw": "8158.333:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\sechost.dll\" at 00006FFFFFAA0000: builtin"}
+{"source": "proton_log", "raw": "8158.333:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\advapi32.dll\" at 00006FFFFFBA0000: builtin"}
+{"source": "proton_log", "raw": "8158.339:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\win32u.dll\" at 00006FFFFF450000: builtin"}
+{"source": "proton_log", "raw": "8158.339:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\gdi32.dll\" at 00006FFFFF4A0000: builtin"}
+{"source": "proton_log", "raw": "8158.339:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\USER32.dll\" at 00006FFFFF540000: builtin"}
+{"source": "proton_log", "raw": "8158.346:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shcore.dll\" at 00006FFFFE890000: builtin"}
+{"source": "proton_log", "raw": "8158.346:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shlwapi.dll\" at 00006FFFFE8C0000: builtin"}
+{"source": "proton_log", "raw": "8158.346:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\SHELL32.dll\" at 00006FFFFE920000: builtin"}
+{"source": "proton_log", "raw": "8158.348:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\VERSION.dll\" at 00006FFFFDCE0000: builtin"}
+{"source": "proton_log", "raw": "8158.355:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\bcrypt.dll\" at 00006FFFFDED0000: builtin"}
+{"source": "proton_log", "raw": "8158.361:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msacm32.dll\" at 00006FFFFD280000: builtin"}
+{"source": "proton_log", "raw": "8158.362:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\WINMM.dll\" at 00006FFFFD2B0000: builtin"}
+{"source": "proton_log", "raw": "8158.365:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\VERSION.dll\" at 00006FFFFDCE0000: builtin"}
+{"source": "proton_log", "raw": "8158.366:0120:0124:trace:loaddll:build_module Loaded L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\Proton - Experimental\\\\files\\\\share\\\\wine\\\\mono\\\\wine-mono\\\\bin\\\\libmono-2.0-x86_64.dll\" at 00006FFFFD390000: builtin"}
+{"source": "proton_log", "raw": "8158.389:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\Microsoft.NET\\\\Framework64\\\\v2.0.50727\\\\fusion.dll\" at 00006FFFFD250000: builtin"}
+{"source": "proton_log", "raw": "8158.399:0120:0124:trace:loaddll:build_module Loaded L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\Proton - Experimental\\\\files\\\\share\\\\wine\\\\mono\\\\wine-mono\\\\lib\\\\mono\\\\4.5\\\\mscorlib.dll\" at 0000000003270000: native"}
+{"source": "proton_log", "raw": "8158.426:0120:0124:trace:mscoree:RuntimeHost_GetDefaultDomain setting base_dir: Z:\\home\\magister_fyoda\\.local\\share\\Steam\\steamapps\\common\\Proton - Experimental\\files\\share\\xalia\\, config_path: Z:\\home\\magister_fyoda\\.local\\share\\Steam\\steamapps\\common\\Proton - Experimental\\files\\share\\xalia\\xalia.e"}
+{"source": "proton_log", "raw": "8158.446:0120:0124:trace:loaddll:build_module Loaded L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\Proton - Experimental\\\\files\\\\share\\\\wine\\\\mono\\\\wine-mono\\\\lib\\\\mono\\\\gac\\\\System.Core\\\\4.0.0.0__b77a5c561934e089\\\\System.Core.dll\" at 0000000010000000: native"}
+{"source": "proton_log", "raw": "8158.453:0120:0124:trace:loaddll:build_module Loaded L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\Proton - Experimental\\\\files\\\\share\\\\xalia\\\\Superpower.dll\" at 00000000038A0000: native"}
+{"source": "proton_log", "raw": "8158.463:0120:0124:trace:loaddll:build_module Loaded L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\Proton - Experimental\\\\files\\\\share\\\\wine\\\\mono\\\\wine-mono\\\\lib\\\\mono\\\\4.5\\\\Facades\\\\netstandard.dll\" at 00000000038C0000: native"}
+{"source": "proton_log", "raw": "8158.485:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cfgmgr32.dll\" at 00006FFFFF7E0000: builtin"}
+{"source": "proton_log", "raw": "8158.486:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\SETUPAPI.dll\" at 00006FFFFF820000: builtin"}
+{"source": "proton_log", "raw": "8158.486:0120:0124:trace:loaddll:build_module Loaded L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\Proton - Experimental\\\\files\\\\share\\\\xalia\\\\SDL3.dll\" at 00006FFFFCF80000: native"}
+{"source": "proton_log", "raw": "8158.512:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\hid.dll\" at 00006FFFFCF60000: builtin"}
+{"source": "proton_log", "raw": "8158.524:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\XInput1_4.dll\" at 00006FFFFCF30000: builtin"}
+{"source": "proton_log", "raw": "8158.526:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\comctl32.dll\" at 00006FFFFDFF0000: builtin"}
+{"source": "proton_log", "raw": "8158.527:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\dinput8.dll\" at 00006FFFFCED0000: builtin"}
+{"source": "proton_log", "raw": "8158.547:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\imm32.dll\" at 00006FFFFF420000: builtin"}
+{"source": "proton_log", "raw": "8158.554:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msvcp140_2.dll\" at 00006FFFFCEB0000: builtin"}
+{"source": "proton_log", "raw": "8158.554:0138:013c:trace:loaddll:free_modref Unloaded module L\"C:\\\\windows\\\\system32\\\\msvcp140_2.dll\" : builtin"}
+{"source": "proton_log", "raw": "8158.560:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\vcruntime140.dll\" at 00006FFFFCE90000: builtin"}
+{"source": "proton_log", "raw": "8158.560:0138:013c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\vcruntime140_1.dll\" at 00006FFFFCEB0000: builtin"}
+{"source": "proton_log", "raw": "8158.560:0138:013c:trace:loaddll:free_modref Unloaded module L\"C:\\\\windows\\\\system32\\\\vcruntime140_1.dll\" : builtin"}
+{"source": "proton_log", "raw": "8158.560:0138:013c:trace:loaddll:free_modref Unloaded module L\"C:\\\\windows\\\\system32\\\\vcruntime140.dll\" : builtin"}
+{"source": "proton_log", "raw": "8158.610:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\DWMAPI.DLL\" at 00006FFFFCEB0000: builtin"}
+{"source": "proton_log", "raw": "8158.624:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\DXGI.DLL\" at 00006FFFFC9F0000: native"}
+{"source": "proton_log", "raw": "8158.646:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\winevulkan.dll\" at 00006FFFFC990000: builtin"}
+{"source": "proton_log", "raw": "info:  Vulkan: Found vkGetInstanceProcAddr in winevulkan.dll @ 0x6ffffc9a8b00"}
+{"source": "proton_log", "raw": "8158.648:0120:0124:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\wineopenxr.dll\" at 00006FFFFC950000: builtin"}
+{"source": "proton_log", "raw": "8158.949:0120:0124:trace:loaddll:free_modref Unloaded module L\"C:\\\\windows\\\\system32\\\\wineopenxr.dll\" : builtin"}
+{"source": "proton_log", "raw": "8159.106:0160:0164:trace:loaddll:build_module Loaded L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\PUKEY_GODDESS_SHOT_TRICK\\\\PUKEY_GODDESS_SHOT_TRICK\\\\Binaries\\\\Win64\\\\PUKEY_GODDESS_SHOT_TRICK-Win64-Shipping.exe\" at 0000000140000000: native"}
+{"source": "proton_log", "raw": "8159.106:0160:0164:trace:loaddll:build_ntdll_module Loaded L\"C:\\\\windows\\\\system32\\\\ntdll.dll\" at 00006FFFFFF30000: builtin"}
+{"source": "proton_log", "raw": "8159.107:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernelbase.dll\" at 00006FFFFFBF0000: builtin"}
+{"source": "proton_log", "raw": "8159.107:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\kernel32.dll\" at 00006FFFFFEB0000: builtin"}
+{"source": "proton_log", "raw": "8159.112:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msvcrt.dll\" at 00006FFFFFAE0000: builtin"}
+{"source": "proton_log", "raw": "8159.113:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ucrtbase.dll\" at 00006FFFFF9B0000: builtin"}
+{"source": "proton_log", "raw": "8159.113:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\sechost.dll\" at 00006FFFFFAA0000: builtin"}
+{"source": "proton_log", "raw": "8159.113:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ADVAPI32.dll\" at 00006FFFFFBA0000: builtin"}
+{"source": "proton_log", "raw": "8159.115:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\win32u.dll\" at 00006FFFFF450000: builtin"}
+{"source": "proton_log", "raw": "8159.116:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\user32.dll\" at 00006FFFFF540000: builtin"}
+{"source": "proton_log", "raw": "8159.116:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\GDI32.dll\" at 00006FFFFF4A0000: builtin"}
+{"source": "proton_log", "raw": "8159.117:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cfgmgr32.dll\" at 00006FFFFF7E0000: builtin"}
+{"source": "proton_log", "raw": "8159.119:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\cryptbase.dll\" at 00006FFFFF990000: builtin"}
+{"source": "proton_log", "raw": "8159.119:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\rpcrt4.dll\" at 00006FFFFF8B0000: builtin"}
+{"source": "proton_log", "raw": "8159.119:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\SETUPAPI.dll\" at 00006FFFFF820000: builtin"}
+{"source": "proton_log", "raw": "8159.121:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\VERSION.dll\" at 00006FFFFDCE0000: builtin"}
+{"source": "proton_log", "raw": "8159.122:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\dxgi.dll\" at 00006FFFFC9F0000: native"}
+{"source": "proton_log", "raw": "8159.126:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\combase.dll\" at 00006FFFFE750000: builtin"}
+{"source": "proton_log", "raw": "8159.127:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\coml2.dll\" at 00006FFFFE720000: builtin"}
+{"source": "proton_log", "raw": "8159.127:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\ole32.dll\" at 00006FFFFE7C0000: builtin"}
+{"source": "proton_log", "raw": "8159.128:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\DSOUND.dll\" at 00006FFFFC930000: builtin"}
+{"source": "proton_log", "raw": "8159.129:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\WS2_32.dll\" at 00006FFFFF950000: builtin"}
+{"source": "proton_log", "raw": "8159.133:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msacm32.dll\" at 00006FFFFD280000: builtin"}
+{"source": "proton_log", "raw": "8159.134:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\WINMM.dll\" at 00006FFFFD2B0000: builtin"}
+{"source": "proton_log", "raw": "8159.137:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shcore.dll\" at 00006FFFFE890000: builtin"}
+{"source": "proton_log", "raw": "8159.138:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\shlwapi.dll\" at 00006FFFFE8C0000: builtin"}
+{"source": "proton_log", "raw": "8159.138:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\SHELL32.dll\" at 00006FFFFE920000: builtin"}
+{"source": "proton_log", "raw": "8159.138:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\OLEAUT32.dll\" at 00006FFFFE3E0000: builtin"}
+{"source": "proton_log", "raw": "8159.140:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\dnsapi.dll\" at 00006FFFFF340000: builtin"}
+{"source": "proton_log", "raw": "8159.141:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\nsi.dll\" at 00006FFFFF320000: builtin"}
+{"source": "proton_log", "raw": "8159.141:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\IPHLPAPI.DLL\" at 00006FFFFF370000: builtin"}
+{"source": "proton_log", "raw": "8159.142:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\dwmapi.dll\" at 00006FFFFCEB0000: builtin"}
+{"source": "proton_log", "raw": "8159.143:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\IMM32.dll\" at 00006FFFFF420000: builtin"}
+{"source": "proton_log", "raw": "8159.147:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\bcrypt.dll\" at 00006FFFFDED0000: builtin"}
+{"source": "proton_log", "raw": "8159.147:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\CRYPT32.dll\" at 00006FFFFDF00000: builtin"}
+{"source": "proton_log", "raw": "8159.150:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\oleacc.dll\" at 00006FFFFDAF0000: builtin"}
+{"source": "proton_log", "raw": "8159.150:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\UIAutomationCore.DLL\" at 00006FFFFDB40000: builtin"}
+{"source": "proton_log", "raw": "8159.154:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\jsproxy.dll\" at 00006FFFFC8A0000: builtin"}
+{"source": "proton_log", "raw": "8159.154:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\WINHTTP.dll\" at 00006FFFFC8D0000: builtin"}
+{"source": "proton_log", "raw": "8159.156:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\OPENGL32.dll\" at 000000007BEC0000: builtin"}
+{"source": "proton_log", "raw": "8159.158:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\vcruntime140.dll\" at 00006FFFFC790000: builtin"}
+{"source": "proton_log", "raw": "8159.159:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\MSVCP140.dll\" at 00006FFFFC7B0000: builtin"}
+{"source": "proton_log", "raw": "8159.160:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\tbs.dll\" at 00006FFFFC770000: builtin"}
+{"source": "proton_log", "raw": "8159.163:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\UxTheme.dll\" at 00006FFFFDC30000: builtin"}
+{"source": "proton_log", "raw": "8159.164:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\VCRUNTIME140_1.dll\" at 00006FFFFC750000: builtin"}
+{"source": "proton_log", "raw": "8159.192:0120:0124:trace:loaddll:build_module Loaded L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\Proton - Experimental\\\\files\\\\share\\\\wine\\\\mono\\\\wine-mono\\\\lib\\\\mono\\\\gac\\\\System.Numerics\\\\4.0.0.0__b77a5c561934e089\\\\System.Numerics.dll\" at 0000000005430000: native"}
+{"source": "proton_log", "raw": "8159.292:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\concrt140.dll\" at 00006FFFFC710000: builtin"}
+{"source": "proton_log", "raw": "8159.295:0120:0124:trace:loaddll:build_module Loaded L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\Proton - Experimental\\\\files\\\\share\\\\wine\\\\mono\\\\wine-mono\\\\lib\\\\mono\\\\gac\\\\System\\\\4.0.0.0__b77a5c561934e089\\\\System.dll\" at 0000000005480000: native"}
+{"source": "proton_log", "raw": "8159.301:0160:0164:trace:loaddll:build_module Loaded L\"c:\\\\windows\\\\system32\\\\winex11.drv\" at 00006FFFFDC80000: builtin"}
+{"source": "proton_log", "raw": "8159.538:0160:0164:trace:loaddll:build_module Loaded L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\PUKEY_GODDESS_SHOT_TRICK\\\\Engine\\\\Binaries\\\\ThirdParty\\\\DbgHelp\\\\dbghelp.dll\" at 00006FFFFDA00000: builtin"}
+{"source": "proton_log", "raw": "8160.004:0120:0124:trace:loaddll:build_module Loaded L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\Proton - Experimental\\\\files\\\\share\\\\xalia\\\\Tmds.DBus.Protocol.dll\" at 0000000005AF0000: native"}
+{"source": "proton_log", "raw": "8160.146:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\propsys.dll\" at 00006FFFFC5E0000: builtin"}
+{"source": "proton_log", "raw": "8160.147:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\rtworkq.dll\" at 00006FFFFD7B0000: builtin"}
+{"source": "proton_log", "raw": "8160.147:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\mfplat.dll\" at 00006FFFFC620000: builtin"}
+{"source": "proton_log", "raw": "8160.148:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\mf.dll\" at 00006FFFFC690000: builtin"}
+{"source": "proton_log", "raw": "8160.149:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\mfplay.dll\" at 00006FFFFC5A0000: builtin"}
+{"source": "proton_log", "raw": "8160.182:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\rsaenh.dll\" at 00006FFFFC540000: builtin"}
+{"source": "proton_log", "raw": "8160.255:0160:0164:trace:loaddll:build_module Loaded L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\PUKEY_GODDESS_SHOT_TRICK\\\\Engine\\\\Binaries\\\\ThirdParty\\\\Steamworks\\\\Steamv164\\\\Win64\\\\steam_api64.dll\" at 00006FFFFC4E0000: native"}
+{"source": "proton_log", "raw": "8160.374:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\lsteamclient.dll\" at 00006FFFFA5B0000: builtin"}
+{"source": "proton_log", "raw": "8160.376:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\imagehlp.dll\" at 00006FFFFE520000: builtin"}
+{"source": "proton_log", "raw": "8160.376:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\PSAPI.DLL\" at 00006FFFFE3C0000: builtin"}
+{"source": "proton_log", "raw": "8160.378:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\MSWSOCK.dll\" at 00006FFFFA590000: builtin"}
+{"source": "proton_log", "raw": "8160.380:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\Secur32.dll\" at 00006FFFFA560000: builtin"}
+{"source": "proton_log", "raw": "8160.380:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\Program Files (x86)\\\\Steam\\\\steamclient64.dll\" at 00006FFFFA820000: native"}
+{"source": "proton_log", "raw": "8160.383:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\Kerberos.dll\" at 00006FFFFA540000: builtin"}
+{"source": "proton_log", "raw": "8160.391:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\netutils.dll\" at 00006FFFFA4B0000: builtin"}
+{"source": "proton_log", "raw": "8160.391:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\netapi32.dll\" at 00006FFFFA4D0000: builtin"}
+{"source": "proton_log", "raw": "8160.391:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\MSV1_0.dll\" at 00006FFFFA510000: builtin"}
+{"source": "proton_log", "raw": "8160.392:0160:0164:warn:debugstr:OutputDebugStringA \"[S_API] SteamAPI_Init(): Loaded 'C:\\\\Program Files (x86)\\\\Steam\\\\steamclient64.dll' OK.\\n\""}
+{"source": "proton_log", "raw": "8160.392:0160:0164:warn:seh:dispatch_exception \"[S_API] SteamAPI_Init(): Loaded 'C:\\\\Program Files (x86)\\\\Steam\\\\steamclient64.dll' OK.\\n\""}
+{"source": "proton_log", "raw": "8160.422:0160:0164:trace:loaddll:free_modref Unloaded module L\"C:\\\\Program Files (x86)\\\\Steam\\\\steamclient64.dll\" : native"}
+{"source": "proton_log", "raw": "8160.429:0160:0164:trace:loaddll:free_modref Unloaded module L\"C:\\\\windows\\\\system32\\\\Secur32.dll\" : builtin"}
+{"source": "proton_log", "raw": "8160.433:0160:0164:trace:loaddll:free_modref Unloaded module L\"C:\\\\windows\\\\system32\\\\MSWSOCK.dll\" : builtin"}
+{"source": "proton_log", "raw": "8160.433:0160:0164:trace:loaddll:free_modref Unloaded module L\"C:\\\\windows\\\\system32\\\\PSAPI.DLL\" : builtin"}
+{"source": "proton_log", "raw": "8160.433:0160:0164:trace:loaddll:free_modref Unloaded module L\"C:\\\\windows\\\\system32\\\\imagehlp.dll\" : builtin"}
+{"source": "proton_log", "raw": "8160.433:0160:0164:warn:debugstr:OutputDebugStringA \"[S_API FAIL] Tried to access Steam interface SteamUtils010 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.433:0160:0164:warn:seh:dispatch_exception \"[S_API FAIL] Tried to access Steam interface SteamUtils010 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.435:0160:0164:warn:debugstr:OutputDebugStringA \"[S_API FAIL] Tried to access Steam interface SteamUser023 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.435:0160:0164:warn:seh:dispatch_exception \"[S_API FAIL] Tried to access Steam interface SteamUser023 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.436:0160:0164:warn:debugstr:OutputDebugStringA \"[S_API FAIL] Tried to access Steam interface SteamFriends018 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.436:0160:0164:warn:seh:dispatch_exception \"[S_API FAIL] Tried to access Steam interface SteamFriends018 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.437:0160:0164:warn:debugstr:OutputDebugStringA \"[S_API FAIL] Tried to access Steam interface STEAMREMOTESTORAGE_INTERFACE_VERSION016 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.437:0160:0164:warn:seh:dispatch_exception \"[S_API FAIL] Tried to access Steam interface STEAMREMOTESTORAGE_INTERFACE_VERSION016 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.439:0160:0164:warn:debugstr:OutputDebugStringA \"[S_API FAIL] Tried to access Steam interface STEAMUSERSTATS_INTERFACE_VERSION013 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.439:0160:0164:warn:seh:dispatch_exception \"[S_API FAIL] Tried to access Steam interface STEAMUSERSTATS_INTERFACE_VERSION013 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.440:0160:0164:warn:debugstr:OutputDebugStringA \"[S_API FAIL] Tried to access Steam interface SteamMatchMakingServers002 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.440:0160:0164:warn:seh:dispatch_exception \"[S_API FAIL] Tried to access Steam interface SteamMatchMakingServers002 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.440:0160:0164:warn:debugstr:OutputDebugStringA \"[S_API FAIL] Tried to access Steam interface STEAMAPPS_INTERFACE_VERSION009 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.440:0160:0164:warn:seh:dispatch_exception \"[S_API FAIL] Tried to access Steam interface STEAMAPPS_INTERFACE_VERSION009 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.441:0160:0164:warn:debugstr:OutputDebugStringA \"[S_API FAIL] Tried to access Steam interface SteamNetworking006 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.441:0160:0164:warn:seh:dispatch_exception \"[S_API FAIL] Tried to access Steam interface SteamNetworking006 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.441:0160:0164:warn:debugstr:OutputDebugStringA \"[S_API FAIL] Tried to access Steam interface SteamMatchMaking009 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.441:0160:0164:warn:seh:dispatch_exception \"[S_API FAIL] Tried to access Steam interface SteamMatchMaking009 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8160.515:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\winevulkan.dll\" at 00006FFFFC990000: builtin"}
+{"source": "proton_log", "raw": "info:  Vulkan: Found vkGetInstanceProcAddr in winevulkan.dll @ 0x6ffffc9a8b00"}
+{"source": "proton_log", "raw": "8160.516:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\wineopenxr.dll\" at 00006FFFFC4A0000: builtin"}
+{"source": "proton_log", "raw": "8160.654:0160:0164:trace:loaddll:free_modref Unloaded module L\"C:\\\\windows\\\\system32\\\\wineopenxr.dll\" : builtin"}
+{"source": "proton_log", "raw": "8160.661:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\d3d12.dll\" at 00006FFFFC4A0000: native"}
+{"source": "proton_log", "raw": "8160.669:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\d3d12core.dll\" at 00006FFFFBEF0000: native"}
+{"source": "proton_log", "raw": "8160.683:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\wineopenxr.dll\" at 00006FFFFBEB0000: builtin"}
+{"source": "proton_log", "raw": "8160.684:0160:0164:warn:vkd3d-proton:openxr_vulkan_extensions: Failed to get OpenXR extensions size from wineopenxr."}
+{"source": "proton_log", "raw": "8160.684:0160:0164:info:vkd3d-proton:vkd3d_instance_apply_application_workarounds: Detected SteamAppID 4150720"}
+{"source": "proton_log", "raw": "8160.797:0160:0164:warn:vkd3d-proton:openxr_vulkan_extensions: Failed to get OpenXR extensions size from wineopenxr."}
+{"source": "proton_log", "raw": "8160.911:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\DriverStore\\\\FileRepository\\\\igd_faux.inf_1\\\\igd10iumd64.dll\" at 00006FFFFBE90000: builtin"}
+{"source": "proton_log", "raw": "8160.951:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\d3d11.dll\" at 00006FFFFB7F0000: native"}
+{"source": "proton_log", "raw": "info:    vulkanMemoryModel              : 1"}
+{"source": "proton_log", "raw": "8160.971:0160:01c0:warn:threadname:NtSetInformationThread Thread renamed to L\"dxvk-submit\""}
+{"source": "proton_log", "raw": "8160.971:0160:01c4:warn:threadname:NtSetInformationThread Thread renamed to L\"dxvk-queue\""}
+{"source": "proton_log", "raw": "8160.973:0160:01c8:warn:threadname:NtSetInformationThread Thread renamed to L\"dxvk-descriptor\""}
+{"source": "proton_log", "raw": "8160.974:0160:01cc:warn:threadname:NtSetInformationThread Thread renamed to L\"dxvk-cs\""}
+{"source": "proton_log", "raw": "8160.979:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\netprofm.dll\" at 00006FFFFB7C0000: builtin"}
+{"source": "proton_log", "raw": "8160.997:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\gameux.dll\" at 00006FFFFB780000: builtin"}
+{"source": "proton_log", "raw": "8160.997:0160:0164:fixme:gameux:GameExplorerImpl_VerifyAccess (000000000139A080, L\"Z:\\\\home\\\\magister_fyoda\\\\.local\\\\share\\\\Steam\\\\steamapps\\\\common\\\\PUKEY_GODDESS_SHOT_TRICK\\\\PUKEY_GODDESS_SHOT_TRICK\\\\Binaries\\\\Win64\\\\PUKEY_GODDESS_SHOT_TRICK-Win64-Shipping.exe\", 000000000107F330)"}
+{"source": "proton_log", "raw": "8161.233:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\winsxs\\\\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.2600.2982_none_deadbeef\\\\comctl32.dll\" at 00006FFFFB5F0000: builtin"}
+{"source": "proton_log", "raw": "8161.233:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\explorerframe.dll\" at 00006FFFFB750000: builtin"}
+{"source": "proton_log", "raw": "8161.312:0160:0164:trace:loaddll:free_modref Unloaded module L\"C:\\\\windows\\\\system32\\\\DriverStore\\\\FileRepository\\\\igd_faux.inf_1\\\\igd10iumd64.dll\" : builtin"}
+{"source": "proton_log", "raw": "info:    vulkanMemoryModel              : 1"}
+{"source": "proton_log", "raw": "8161.335:0160:01dc:warn:threadname:NtSetInformationThread Thread renamed to L\"dxvk-submit\""}
+{"source": "proton_log", "raw": "8161.336:0160:01e0:warn:threadname:NtSetInformationThread Thread renamed to L\"dxvk-queue\""}
+{"source": "proton_log", "raw": "8161.337:0160:01e4:warn:threadname:NtSetInformationThread Thread renamed to L\"dxvk-descriptor\""}
+{"source": "proton_log", "raw": "8161.338:0160:01e8:warn:threadname:NtSetInformationThread Thread renamed to L\"dxvk-cs\""}
+{"source": "proton_log", "raw": "8161.339:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\DriverStore\\\\FileRepository\\\\igd_faux.inf_1\\\\igd10iumd64.dll\" at 00006FFFFBE90000: builtin"}
+{"source": "proton_log", "raw": "8161.515:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msctf.dll\" at 00006FFFFE4D0000: builtin"}
+{"source": "proton_log", "raw": "8161.661:0160:01fc:warn:threadname:NtSetInformationThread Thread renamed to L\"dxvk-frame\""}
+{"source": "proton_log", "raw": "8162.543:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msmpeg2vdec.dll\" at 00006FFFFB5C0000: builtin"}
+{"source": "proton_log", "raw": "8162.546:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\MSAudDecMFT.dll\" at 00006FFFFB590000: builtin"}
+{"source": "proton_log", "raw": "8162.547:0160:0200:warn:threadname:NtSetInformationThread Thread renamed to L\"Electra::ExecAsync\""}
+{"source": "proton_log", "raw": "8162.547:0160:0200:warn:threadname:dispatch_exception Thread renamed to \"Electra::ExecAsync\""}
+{"source": "proton_log", "raw": "8162.818:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\mmdevapi.dll\" at 00006FFFFB550000: builtin"}
+{"source": "proton_log", "raw": "8162.820:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\winepulse.drv\" at 00006FFFFB530000: builtin"}
+{"source": "proton_log", "raw": "8163.209:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\winealsa.drv\" at 00006FFFFB510000: builtin"}
+{"source": "proton_log", "raw": "8163.209:0160:0164:trace:loaddll:free_modref Unloaded module L\"C:\\\\windows\\\\system32\\\\winealsa.drv\" : builtin"}
+{"source": "proton_log", "raw": "8163.241:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\winealsa.drv\" at 00006FFFFB510000: builtin"}
+{"source": "proton_log", "raw": "8163.433:0160:0164:warn:debugstr:OutputDebugStringA \"[S_API FAIL] Tried to access Steam interface SteamInput006 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "8163.433:0160:0164:warn:seh:dispatch_exception \"[S_API FAIL] Tried to access Steam interface SteamInput006 before SteamAPI_Init succeeded.\\n\""}
+{"source": "proton_log", "raw": "info:  Found cache file: C:\\users\\steamuser\\AppData\\Local\\dxvk\\e238c1ace678e9a4.dxvk.bin"}
+{"source": "proton_log", "raw": "8164.883:0160:0228:warn:threadname:NtSetInformationThread Thread renamed to L\"dxvk-shader-l\""}
+{"source": "proton_log", "raw": "8164.884:0160:022c:warn:threadname:NtSetInformationThread Thread renamed to L\"dxvk-shader-n\""}
+{"source": "proton_log", "raw": "8164.885:0160:0230:warn:threadname:NtSetInformationThread Thread renamed to L\"dxvk-shader-h\""}
+{"source": "proton_log", "raw": "8164.886:0160:0234:warn:threadname:NtSetInformationThread Thread renamed to L\"dxvk-shader-h\""}
+{"source": "proton_log", "raw": "8165.275:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\hid.dll\" at 00006FFFFCF60000: builtin"}
+{"source": "proton_log", "raw": "8165.275:0160:0164:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\XINPUT1_4.dll\" at 00006FFFFCF30000: builtin"}
+{"source": "proton_log", "raw": "8165.293:0160:0244:warn:threadname:NtSetInformationThread Thread renamed to L\"dxvk-cache\""}
+{"source": "proton_log", "raw": "8165.388:0160:024c:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraPlayer::EventDispatch\""}
+{"source": "proton_log", "raw": "8165.393:0160:024c:warn:threadname:dispatch_exception Thread renamed to \"ElectraPlayer::EventDispatch\""}
+{"source": "proton_log", "raw": "8165.409:0160:0250:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraPlayer::SharedWorker\""}
+{"source": "proton_log", "raw": "8165.411:0160:0250:warn:threadname:dispatch_exception Thread renamed to \"ElectraPlayer::SharedWorker\""}
+{"source": "proton_log", "raw": "8165.418:0160:025c:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraHTTPStream\""}
+{"source": "proton_log", "raw": "8165.418:0160:025c:warn:threadname:dispatch_exception Thread renamed to \"ElectraHTTPStream\""}
+{"source": "proton_log", "raw": "8165.422:0160:0260:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraPlayer::ISOBMFF Playlist\""}
+{"source": "proton_log", "raw": "8165.423:0160:0260:warn:threadname:dispatch_exception Thread renamed to \"ElectraPlayer::ISOBMFF Playlist\""}
+{"source": "proton_log", "raw": "8166.026:0160:0264:warn:threadname:NtSetInformationThread Thread renamed to L\"Electra ISOBMFF loader\""}
+{"source": "proton_log", "raw": "8166.026:0160:0264:warn:threadname:dispatch_exception Thread renamed to \"Electra ISOBMFF loader\""}
+{"source": "proton_log", "raw": "8166.035:0160:0268:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraPlayer::Video decoder\""}
+{"source": "proton_log", "raw": "8166.035:0160:0268:warn:threadname:dispatch_exception Thread renamed to \"ElectraPlayer::Video decoder\""}
+{"source": "proton_log", "raw": "8166.042:0160:026c:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraPlayer::Audio decoder\""}
+{"source": "proton_log", "raw": "8166.044:0160:026c:warn:threadname:dispatch_exception Thread renamed to \"ElectraPlayer::Audio decoder\""}
+{"source": "proton_log", "raw": "8166.071:0160:026c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\msdmo.dll\" at 00006FFFFB450000: builtin"}
+{"source": "proton_log", "raw": "8166.071:0160:026c:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\winegstreamer.dll\" at 00006FFFFB480000: builtin"}
+{"source": "proton_log", "raw": "(wine:15888): GStreamer-WARNING **: 11:39:50.096: Failed to load plugin '/home/magister_fyoda/.local/share/Steam/steamapps/common/Proton - Experimental/files/lib/x86_64-linux-gnu/gstreamer-1.0/libgstlibav.so': libbz2.so.1.0: невозможно открыть разделяемый объектный файл: Нет такого файла или каталог"}
+{"source": "proton_log", "raw": "(wine:15888): GStreamer-WARNING **: 11:39:50.098: Failed to load plugin '/home/magister_fyoda/.local/share/Steam/steamapps/common/Proton - Experimental/files/lib/i386-linux-gnu/gstreamer-1.0/libgstlibav.so': /home/magister_fyoda/.local/share/Steam/steamapps/common/Proton - Experimental/files/lib/i38"}
+{"source": "proton_log", "raw": "8166.114:0160:0268:err:winediag:h264_decoder_create GStreamer doesn't support H.264 decoding, please install appropriate plugins"}
+{"source": "proton_log", "raw": "8166.122:0160:026c:err:winediag:aac_decoder_create GStreamer doesn't support AAC decoding, please install appropriate plugins"}
+{"source": "proton_log", "raw": "8168.048:0160:0270:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraPlayer::EventDispatch\""}
+{"source": "proton_log", "raw": "8168.048:0160:0270:warn:threadname:dispatch_exception Thread renamed to \"ElectraPlayer::EventDispatch\""}
+{"source": "proton_log", "raw": "8168.059:0160:0274:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraPlayer::SharedWorker\""}
+{"source": "proton_log", "raw": "8168.059:0160:0274:warn:threadname:dispatch_exception Thread renamed to \"ElectraPlayer::SharedWorker\""}
+{"source": "proton_log", "raw": "8168.070:0160:0278:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraHTTPStream\""}
+{"source": "proton_log", "raw": "8168.070:0160:0278:warn:threadname:dispatch_exception Thread renamed to \"ElectraHTTPStream\""}
+{"source": "proton_log", "raw": "8168.096:0160:027c:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraPlayer::ISOBMFF Playlist\""}
+{"source": "proton_log", "raw": "8168.096:0160:027c:warn:threadname:dispatch_exception Thread renamed to \"ElectraPlayer::ISOBMFF Playlist\""}
+{"source": "proton_log", "raw": "8168.178:0160:0280:warn:threadname:NtSetInformationThread Thread renamed to L\"Electra ISOBMFF loader\""}
+{"source": "proton_log", "raw": "8168.180:0160:0280:warn:threadname:dispatch_exception Thread renamed to \"Electra ISOBMFF loader\""}
+{"source": "proton_log", "raw": "8168.249:0160:0284:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraPlayer::Video decoder\""}
+{"source": "proton_log", "raw": "8168.250:0160:0284:warn:threadname:dispatch_exception Thread renamed to \"ElectraPlayer::Video decoder\""}
+{"source": "proton_log", "raw": "8168.257:0160:0288:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraPlayer::Audio decoder\""}
+{"source": "proton_log", "raw": "8168.257:0160:0288:warn:threadname:dispatch_exception Thread renamed to \"ElectraPlayer::Audio decoder\""}
+{"source": "proton_log", "raw": "8168.274:0160:0288:err:winediag:aac_decoder_create GStreamer doesn't support AAC decoding, please install appropriate plugins"}
+{"source": "proton_log", "raw": "8168.293:0160:0284:err:winediag:h264_decoder_create GStreamer doesn't support H.264 decoding, please install appropriate plugins"}
+{"source": "proton_log", "raw": "8169.332:0160:0290:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraPlayer::EventDispatch\""}
+{"source": "proton_log", "raw": "8169.333:0160:0290:warn:threadname:dispatch_exception Thread renamed to \"ElectraPlayer::EventDispatch\""}
+{"source": "proton_log", "raw": "8169.337:0160:0294:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraPlayer::SharedWorker\""}
+{"source": "proton_log", "raw": "8169.337:0160:0294:warn:threadname:dispatch_exception Thread renamed to \"ElectraPlayer::SharedWorker\""}
+{"source": "proton_log", "raw": "8169.348:0160:0298:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraHTTPStream\""}
+{"source": "proton_log", "raw": "8169.348:0160:0298:warn:threadname:dispatch_exception Thread renamed to \"ElectraHTTPStream\""}
+{"source": "proton_log", "raw": "8169.353:0160:029c:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraPlayer::ISOBMFF Playlist\""}
+{"source": "proton_log", "raw": "8169.354:0160:029c:warn:threadname:dispatch_exception Thread renamed to \"ElectraPlayer::ISOBMFF Playlist\""}
+{"source": "proton_log", "raw": "8169.463:0160:02a0:warn:threadname:NtSetInformationThread Thread renamed to L\"Electra ISOBMFF loader\""}
+{"source": "proton_log", "raw": "8169.463:0160:02a0:warn:threadname:dispatch_exception Thread renamed to \"Electra ISOBMFF loader\""}
+{"source": "proton_log", "raw": "8169.501:0160:02a4:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraPlayer::Video decoder\""}
+{"source": "proton_log", "raw": "8169.501:0160:02a4:warn:threadname:dispatch_exception Thread renamed to \"ElectraPlayer::Video decoder\""}
+{"source": "proton_log", "raw": "8169.518:0160:02a8:warn:threadname:NtSetInformationThread Thread renamed to L\"ElectraPlayer::Audio decoder\""}
+{"source": "proton_log", "raw": "8169.521:0160:02a8:warn:threadname:dispatch_exception Thread renamed to \"ElectraPlayer::Audio decoder\""}
+{"source": "proton_log", "raw": "8169.527:0160:02a4:err:winediag:h264_decoder_create GStreamer doesn't support H.264 decoding, please install appropriate plugins"}
+{"source": "proton_log", "raw": "8169.530:0160:02a8:err:winediag:aac_decoder_create GStreamer doesn't support AAC decoding, please install appropriate plugins"}
+{"source": "proc_fd", "path": "/home/magister_fyoda/.local/share/Steam/steamapps/common/PUKEY_GODDESS_SHOT_TRICK/PUKEY_GODDESS_SHOT_TRICK/Binaries/Win64"}
+{"source": "proc_fd", "path": "/home/magister_fyoda/.local/share/Steam/steamapps/common/PUKEY_GODDESS_SHOT_TRICK/PUKEY_GODDESS_SHOT_TRICK/Content/Paks/PUKEY_GODDESS_SHOT_TRICK-Windows.pak"}
+{"source": "proc_fd", "path": "/home/magister_fyoda/.local/share/Steam/steamapps/common/PUKEY_GODDESS_SHOT_TRICK/PUKEY_GODDESS_SHOT_TRICK/Content/Paks/PUKEY_GODDESS_SHOT_TRICK-Windows.ucas"}
+{"source": "proc_fd", "path": "/home/magister_fyoda/.local/share/Steam/steamapps/common/PUKEY_GODDESS_SHOT_TRICK/PUKEY_GODDESS_SHOT_TRICK/Content/Paks/PUKEY_GODDESS_SHOT_TRICK-Windows.utoc"}
+{"source": "proc_fd", "path": "/home/magister_fyoda/.local/share/Steam/steamapps/common/PUKEY_GODDESS_SHOT_TRICK/PUKEY_GODDESS_SHOT_TRICK/Content/Paks/global.ucas"}
+{"source": "proc_fd", "path": "/home/magister_fyoda/.local/share/Steam/steamapps/common/PUKEY_GODDESS_SHOT_TRICK/PUKEY_GODDESS_SHOT_TRICK/Content/Paks/global.utoc"}
+{"source": "proc_fd", "path": "/home/magister_fyoda/.local/share/Steam/steamapps/compatdata/4150720/pfx/drive_c/users/steamuser/AppData/Local/dxvk/e238c1ace678e9a4.dxvk.bin"}
+{"source": "proc_fd", "path": "/home/magister_fyoda/.local/share/Steam/steamapps/compatdata/4150720/pfx/drive_c/users/steamuser/AppData/Local/dxvk/e238c1ace678e9a4.dxvk.lut"}

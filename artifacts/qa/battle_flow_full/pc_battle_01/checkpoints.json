@@ -1,0 +1,26 @@
+[
+  {
+    "id": "CP-08_BOTTLE_DECK",
+    "t_sec": 30.846,
+    "label": "Bottle deck before clicking Lock In",
+    "expected_ui": []
+  },
+  {
+    "id": "CP-09_GLASS_SHUFFLE_OR_SELECT",
+    "t_sec": 36.687,
+    "label": "After Lock In (3 glasses on counter)",
+    "expected_ui": []
+  },
+  {
+    "id": "CP-10_GLASS_SELECT_VIEW",
+    "t_sec": 42.141,
+    "label": "Glass selection / Player turn view",
+    "expected_ui": []
+  },
+  {
+    "id": "CP-11_PAUSE_OR_AFTER_DRINK",
+    "t_sec": 49.441,
+    "label": "In-game Pause Menu or Post-Drink view",
+    "expected_ui": []
+  }
+]

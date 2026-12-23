@@ -19,15 +19,21 @@ static void unlock_ending(GameSession *g, EndingId e) {
 }
 
 int dgs_game_calc_player_limit(const GameSession *g) {
-    int base = 100 + (g->save.player_level - 1) * 3;
-    if (g->active_rule == RULE_HIGH_STAKES) base -= 15;
-    if (base < 60) base = 60;
+    /* Calibrated to UE5 DT_PlayerLevelStatus: Lv1=15 .. Lv20=34 */
+    int lv = g->save.player_level;
+    if (lv < 1) lv = 1;
+    if (lv > DGS_MAX_PLAYER_LEVEL) lv = DGS_MAX_PLAYER_LEVEL;
+    int base = 14 + lv;
+    if (g->active_rule == RULE_HIGH_STAKES) base -= 3;
+    if (base < 10) base = 10;
     return base;
 }
 
 int dgs_game_calc_max_candles(const GameSession *g) {
-    if (g->save.player_level >= 10) return 3;
-    if (g->save.player_level >= 4) return 2;
+    /* UE5 DT_PlayerLevelStatus LP extra lives: Lv1-2=0 (+1 base=1), Lv3-5=+1 (2), Lv6-9=+2 (3), Lv10+=+3 (4) */
+    if (g->save.player_level >= 10) return 4;
+    if (g->save.player_level >= 6) return 3;
+    if (g->save.player_level >= 3) return 2;
     return 1;
 }
 
@@ -67,8 +73,92 @@ static void add_xp(GameSession *g, int xp) {
     }
 }
 
+int dgs_drink_default_alcohol(DrinkType d) {
+    static const int abv[DRINK_COUNT] = {
+        -3, /* DRINK_WATER (Вода) */
+         1, /* DRINK_LIGHT (Хеллмот) */
+         1, /* DRINK_MEDIUM (Люцифабсент) */
+         5, /* DRINK_STRONG (Хеллтекила) */
+         5, /* DRINK_ABSINTHE (Сатаводка) */
+         9, /* DRINK_SPIRIT (Хеллспиритус) */
+         1, /* DRINK_BELPHEMEAD (Бельфемёд) */
+         1, /* DRINK_ASMORETTO (Асморетто) */
+         5, /* DRINK_MAMMOTREAU (Мамонтро) */
+         5, /* DRINK_LEVIAVIT (Левиавит) */
+         5, /* DRINK_BEELZEBOURBON (Вельзебурбон) */
+         1  /* DRINK_ASTAQUILA (Астакила) */
+    };
+    if ((int)d < 0 || d >= DRINK_COUNT) return 1;
+    return abv[(int)d];
+}
+
+const char *dgs_drink_bottle_texture(DrinkType d) {
+    static const char *tex[DRINK_COUNT] = {
+        "T_BOTTLE_I_01_Water_030",
+        "T_BOTTLE_I_00_Hellmouth_010",
+        "T_BOTTLE_I_01_Lucifabsinthe_050",
+        "T_BOTTLE_I_00_Hellquila_020",
+        "T_BOTTLE_I_01_Satavodka_080",
+        "T_BOTTLE_I_01_Hellspiritus_040",
+        "T_BOTTLE_I_01_Belphemead_060",
+        "T_BOTTLE_I_01_Asmoretto_070",
+        "T_BOTTLE_I_01_Mamontreau_090",
+        "T_BOTTLE_I_01_Leviavit_100",
+        "T_BOTTLE_I_01_Beelzebourbon_110",
+        "T_BOTTLE_I_01_Astarquila_120"
+    };
+    if ((int)d < 0 || d >= DRINK_COUNT) return tex[1];
+    return tex[(int)d];
+}
+
+const char *dgs_card_texture(CardId c) {
+    static const char *tex[CARD_COUNT] = {
+        "T_CARD_I_00_Check_010_LEVEL1",
+        "T_CARD_I_01_Demonblessing_090_LEVEL1",
+        "T_CARD_I_01_Resetshot_100_LEVEL1",
+        "T_CARD_I_01_Cooldown_030_LEVEL1",
+        "T_CARD_I_01_Madnessbell_060_LEVEL1",
+        "T_CARD_I_00_Twohand_020_LEVEL1",
+        "T_CARD_I_01_Breakthrough_080_LEVEL1",
+        "T_CARD_I_01_Doping_110_LEVEL1",
+        "T_CARD_I_01_Heavenhell_050_LEVEL1",
+        "T_CARD_I_01_Pukeykiss_070_LEVEL1"
+    };
+    if ((int)c < 0 || c >= CARD_COUNT) return tex[0];
+    return tex[(int)c];
+}
+
+static void compute_shelf_challenge_bonus(GameSession *g) {
+    int base = 0;
+    int special = 0;
+    int a[3];
+    for (int i = 0; i < 3; ++i) {
+        a[i] = dgs_drink_default_alcohol(g->shelf_bottles[i]);
+        if (a[i] > 0) base += a[i];
+        if (g->shelf_bottles[i] == DRINK_SPIRIT || g->shelf_bottles[i] == DRINK_WATER ||
+            g->shelf_bottles[i] == DRINK_ASTAQUILA) {
+            special += 2;
+        }
+    }
+    bool same_tier = (a[0] == a[1] || a[1] == a[2] || a[0] == a[2]);
+    g->challenge_base_points = base;
+    g->challenge_special_bonus = special;
+    g->challenge_type_mult_x10 = same_tier ? 15 : 10;
+    g->challenge_total_bonus = (base * g->challenge_type_mult_x10) / 10 + special;
+}
+
+static void deal_shelf(GameSession *g) {
+    for (int i = 0; i < 3; ++i) {
+        if (g->save.story_level <= 1 && i < 2) {
+            g->shelf_bottles[i] = (dgs_rng_range(&g->rng, 0, 1) == 0) ? DRINK_STRONG : DRINK_LIGHT;
+        } else {
+            g->shelf_bottles[i] = (DrinkType)dgs_rng_range(&g->rng, 0, DRINK_COUNT - 1);
+        }
+    }
+    compute_shelf_challenge_bonus(g);
+}
+
 static void deal_glasses(GameSession *g) {
-    static const int abv_table[6] = {0, 12, 25, 40, 60, 80};
     int count = 4 + (g->round_number % 3); /* 4..6 */
     if (count > DGS_MAX_GLASSES) count = DGS_MAX_GLASSES;
     if (count < 3) count = 3;
@@ -77,14 +167,15 @@ static void deal_glasses(GameSession *g) {
     for (int i = 0; i < count; ++i) {
         DrinkType dt;
         if (i == 0) {
-            dt = DRINK_WATER; /* Always guarantee at least 1 safe glass */
-        } else if (i == count - 1 && g->save.story_level >= 2) {
-            dt = (DrinkType)dgs_rng_range(&g->rng, DRINK_ABSINTHE, DRINK_SPIRIT);
+            dt = DRINK_WATER; /* Always guarantee at least 1 safe Water glass (-3) */
         } else {
-            dt = (DrinkType)dgs_rng_range(&g->rng, DRINK_WATER, DRINK_ABSINTHE);
+            dt = g->shelf_bottles[(i - 1) % 3];
+            if (g->save.story_level >= 3 && i == count - 1) {
+                dt = DRINK_SPIRIT;
+            }
         }
         g->glasses[i].type = dt;
-        g->glasses[i].abv = abv_table[(int)dt];
+        g->glasses[i].abv = dgs_drink_default_alcohol(dt);
         g->glasses[i].consumed = false;
         g->glasses[i].revealed = false;
     }
@@ -176,19 +267,59 @@ void dgs_game_start_round(GameSession *g, bool is_99_mode) {
     }
 
     g->player_limit = dgs_game_calc_player_limit(g);
-    g->femme_limit = is_99_mode
-        ? 85 + (g->showdown_99_progress / 10) * 8
-        : 90 + (g->save.story_level - 1) * 15;
+    if (is_99_mode) {
+        g->femme_limit = 6 + g->showdown_99_progress * 3;
+    } else {
+        int round_step = (g->round_number - 1) % 3;
+        if (g->save.story_level <= 1)      g->femme_limit = 6 + round_step * 6;    /* 6, 12, 18 */
+        else if (g->save.story_level == 2) g->femme_limit = 36 + round_step * 6;   /* 36, 42, 48 */
+        else if (g->save.story_level == 3) g->femme_limit = 66 + round_step * 6;   /* 66, 72, 78 */
+        else                               g->femme_limit = 108 + round_step * 30; /* 108, 138, 168 */
+    }
 
     g->card_charges[CARD_CHECK] = 2;
     g->card_charges[CARD_BLESSING] = 1;
     g->card_charges[CARD_SWAP] = 1;
     g->card_charges[CARD_COOL_OFF] = 3;
     g->card_charges[CARD_RULE_SHIFT] = 1;
+    g->card_charges[CARD_DOUBLE_FIST] = 1;
+    g->card_charges[CARD_BREAKTHROUGH] = 1;
+    g->card_charges[CARD_DOPING] = 1;
+    g->card_charges[CARD_HEAVEN_HELL] = 1;
+    g->card_charges[CARD_PUKEY_KISS] = 1;
 
+    g->shelf_reroll_cost = (g->save.story_level <= 1 && !is_99_mode) ? 0 : 20;
+    g->battle_phase = BATTLE_PHASE_BOTTLE_DECK;
+    g->prev_battle_phase = BATTLE_PHASE_BOTTLE_DECK;
+    deal_shelf(g);
     deal_glasses(g);
     g->save.total_rounds_played++;
-    set_msg(g, "Выберите бокал (A) или карту (X/Y/L/R)", "Pick a glass (A) or card (X/Y/L/R)");
+    set_msg(g, "Подберите бутылки ([Y] Замена / [A] Играть)", "Check bottles ([Y] Change / [A] Lock In)");
+}
+
+bool dgs_game_reroll_shelf(GameSession *g) {
+    if (!g || g->battle_phase != BATTLE_PHASE_BOTTLE_DECK || g->last_outcome != ROUND_OUTCOME_NONE) {
+        return false;
+    }
+    if (g->save.coins < g->shelf_reroll_cost) {
+        set_msg(g, "Недостаточно монет для замены", "Not enough coins to reroll");
+        return false;
+    }
+    g->save.coins -= g->shelf_reroll_cost;
+    g->shelf_reroll_cost += (g->save.story_level <= 1) ? 5 : 10;
+    deal_shelf(g);
+    deal_glasses(g);
+    set_msg(g, "Полка обновлена! Нажмите [A] Играть", "Shelf rerolled! Press [A] Lock In");
+    return true;
+}
+
+bool dgs_game_lock_in_shelf(GameSession *g) {
+    if (!g || g->last_outcome != ROUND_OUTCOME_NONE) return false;
+    if (g->battle_phase == BATTLE_PHASE_GLASS_SELECT) return true;
+    g->battle_phase = BATTLE_PHASE_GLASS_SELECT;
+    g->prev_battle_phase = BATTLE_PHASE_GLASS_SELECT;
+    set_msg(g, "Выбирай: бокал [A] или Хмельной трюк", "Choose: glass [A] or Drunken Deception");
+    return true;
 }
 
 bool dgs_game_select_glass_step(GameSession *g, int delta) {
@@ -208,6 +339,9 @@ bool dgs_game_select_glass_step(GameSession *g, int delta) {
 bool dgs_game_use_card(GameSession *g, CardId card) {
     if (!g->player_turn || g->last_outcome != ROUND_OUTCOME_NONE) return false;
     if ((int)card < 0 || card >= CARD_COUNT) return false;
+    if (g->battle_phase == BATTLE_PHASE_BOTTLE_DECK) {
+        g->battle_phase = BATTLE_PHASE_GLASS_SELECT;
+    }
 
     if (card == CARD_RULE_SHIFT) {
         if (g->save.coins < DGS_RULE_SHIFT_COST) {
@@ -265,7 +399,7 @@ bool dgs_game_use_card(GameSession *g, CardId card) {
             g->card_charges[CARD_COOL_OFF]--;
             g->cool_off_uses_before_pick++;
             g->cool_off_total_in_match++;
-            g->player_intox -= g->player_limit / 5;
+            g->player_intox -= (g->player_limit >= 20 ? g->player_limit / 5 : 4);
             if (g->player_intox < 0) g->player_intox = 0;
             if (g->cool_off_uses_before_pick >= 3) {
                 /* Documented Self-Pollution bad ending */
@@ -274,7 +408,47 @@ bool dgs_game_use_card(GameSession *g, CardId card) {
                 set_msg(g, "3 охлаждения подряд! Самоотравление.", "3 Cool Offs in a row! Self-Pollution.");
                 return true;
             }
-            set_msg(g, "Вы освежились (-20% опьянения)", "Cooled off (-20% intox)");
+            set_msg(g, "Охлаждение (-опьянение)", "Cool Off (-intox)");
+            return true;
+
+        case CARD_BREAKTHROUGH:
+            ensure_valid_glass_selection(g);
+            g->glasses[g->selected_glass].consumed = true;
+            g->glasses[g->selected_glass].revealed = true;
+            g->card_charges[CARD_BREAKTHROUGH]--;
+            ensure_valid_glass_selection(g);
+            set_msg(g, "Прорыв! Рюмка разбита, выбор пропущен.", "Breakthrough! Shattered a glass.");
+            return true;
+
+        case CARD_HEAVEN_HELL:
+            ensure_valid_glass_selection(g);
+            if (dgs_rng_range(&g->rng, 0, 1) == 0) {
+                g->glasses[g->selected_glass].type = DRINK_WATER;
+                g->glasses[g->selected_glass].abv = dgs_drink_default_alcohol(DRINK_WATER);
+            } else {
+                g->glasses[g->selected_glass].type = DRINK_SPIRIT;
+                g->glasses[g->selected_glass].abv = dgs_drink_default_alcohol(DRINK_SPIRIT);
+            }
+            g->glasses[g->selected_glass].revealed = true;
+            g->card_charges[CARD_HEAVEN_HELL]--;
+            set_msg(g, "Рай и ад: монета изменила напиток!", "Heaven or Hell: coin transformed glass!");
+            return true;
+
+        case CARD_DOPING:
+            g->card_charges[CARD_DOPING]--;
+            g->card_charges[CARD_COOL_OFF]++;
+            set_msg(g, "Допинг: +1 заряд защиты/охлаждения!", "Doping: +1 endurance charge!");
+            return true;
+
+        case CARD_DOUBLE_FIST:
+            g->card_charges[CARD_DOUBLE_FIST]--;
+            set_msg(g, "Две руки: выберите рюмку!", "Double-Fist ready!");
+            return true;
+
+        case CARD_PUKEY_KISS:
+            g->card_charges[CARD_PUKEY_KISS]--;
+            g->player_turn = false;
+            set_msg(g, "Рвотный поцелуй: прирост переходит Фамм!", "Pukey Kiss: intox transfers to Femme!");
             return true;
 
         default:
@@ -284,7 +458,8 @@ bool dgs_game_use_card(GameSession *g, CardId card) {
 
 static void finish_player_win(GameSession *g, bool overkill) {
     g->last_outcome = overkill ? ROUND_OUTCOME_PLAYER_OVERKILL : ROUND_OUTCOME_PLAYER_WIN;
-    int reward = overkill ? 35 : 20;
+    int bonus = g->challenge_total_bonus > 0 ? g->challenge_total_bonus : 15;
+    int reward = (overkill ? bonus + 15 : bonus);
     if (g->active_rule == RULE_HIGH_STAKES) reward *= 2;
     g->save.coins += reward;
     g->last_reward_coins = reward;
@@ -358,9 +533,10 @@ bool dgs_game_drink_selected(GameSession *g) {
     int eff = dgs_game_calc_effective_abv(g, gl->abv);
     g->blessing_active = false;
     g->player_intox += eff;
+    if (g->player_intox < 0) g->player_intox = 0;
     g->last_abv_drunk = eff;
     g->last_was_femme_drink = false;
-    add_xp(g, eff / 4 + 5);
+    add_xp(g, (eff > 0 ? eff * 2 : 3) + 5);
 
     if (g->player_intox >= g->player_limit) {
         finish_player_loss(g, g->player_intox == g->player_limit);
@@ -373,14 +549,14 @@ bool dgs_game_drink_selected(GameSession *g) {
         ensure_valid_glass_selection(g);
     }
 
-    if (g->active_rule == RULE_MIRROR_TOAST && gl->abv == 0) {
+    if (g->active_rule == RULE_MIRROR_TOAST && gl->abv <= 0) {
         set_msg(g, "Зеркальный тост: вода — ход остаётся у вас!", "Mirror Toast: water keeps your turn!");
     } else {
         g->player_turn = false;
         snprintf(g->status_msg, sizeof(g->status_msg),
                  g->save.settings.language == LANG_RU
-                     ? "Вы выпили +%d%%. Ход Фемме!"
-                     : "You drank +%d%%. Femme's turn!",
+                     ? "Вы выпили %+d. Ход Фемме!"
+                     : "You drank %+d. Femme's turn!",
                  eff);
     }
     return true;
@@ -390,10 +566,10 @@ bool dgs_game_femme_take_turn(GameSession *g) {
     if (g->player_turn || g->last_outcome != ROUND_OUTCOME_NONE) return false;
     if (dgs_game_remaining_glasses(g) == 0) deal_glasses(g);
 
-    /* Simple tactical AI: if a revealed glass is safe (0-12%), pick it; else random unconsumed */
+    /* Simple tactical AI: if a revealed glass is safe (<=1), pick it; else random unconsumed */
     int pick = -1;
     for (int i = 0; i < g->glass_count; ++i) {
-        if (!g->glasses[i].consumed && g->glasses[i].revealed && g->glasses[i].abv <= 12) {
+        if (!g->glasses[i].consumed && g->glasses[i].revealed && g->glasses[i].abv <= 1) {
             pick = i;
             break;
         }
@@ -421,6 +597,7 @@ bool dgs_game_femme_take_turn(GameSession *g) {
     int eff = dgs_game_calc_effective_abv(g, gl->abv);
     g->blessing_active = false;
     g->femme_intox += eff;
+    if (g->femme_intox < 0) g->femme_intox = 0;
     g->last_abv_drunk = eff;
     g->last_was_femme_drink = true;
 
@@ -432,7 +609,7 @@ bool dgs_game_femme_take_turn(GameSession *g) {
     if (dgs_game_remaining_glasses(g) == 0) deal_glasses(g);
     ensure_valid_glass_selection(g);
 
-    if (g->active_rule == RULE_MIRROR_TOAST && gl->abv == 0) {
+    if (g->active_rule == RULE_MIRROR_TOAST && gl->abv <= 0) {
         snprintf(g->status_msg, sizeof(g->status_msg),
                  g->save.settings.language == LANG_RU
                      ? "Фемме выпила воду и ходит снова!"
@@ -441,8 +618,8 @@ bool dgs_game_femme_take_turn(GameSession *g) {
         g->player_turn = true;
         snprintf(g->status_msg, sizeof(g->status_msg),
                  g->save.settings.language == LANG_RU
-                     ? "Фемме выпила +%d%%. Ваш ход!"
-                     : "Femme drank +%d%%. Your turn!",
+                     ? "Фемме выпила %+d. Ваш ход!"
+                     : "Femme drank %+d. Your turn!",
                  eff);
     }
     return true;

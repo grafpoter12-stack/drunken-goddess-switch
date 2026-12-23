@@ -81,6 +81,7 @@ const char *dgs_clip_filename(DgsClipEvent ev, float femme_ratio, DgsRng *rng) {
         case CLIP_PLAYER_PAINTING:   return "T_PLAYER_LIGHTER_A.mp4";
         case CLIP_PLAYER_DRINK:      return "T_PLAYER_TWOHAND_A.mp4";
         case CLIP_PLAYER_OVERKILL:   return "T_PLAYER_HAMMER_A.mp4";
+        case CLIP_PLAYER_BLOODVOMIT: return "T_PLAYER_BLOODVOMIT_A.mp4";
 
         case CLIP_HUB_CORRIDOR:         return "T_PRERENDER_CORRIDO.mp4";
         case CLIP_LOSS_TOILET_STAIRS:   return "T_PRERENDER_TOILET_STAIRS.mp4";
@@ -88,8 +89,15 @@ const char *dgs_clip_filename(DgsClipEvent ev, float femme_ratio, DgsRng *rng) {
         case CLIP_ENDING_DOOR:          return "T_PRERENDER_DOOR_OPEN.mp4";
         case CLIP_ENDING_PUNISHMENT:    return "T_PRERENDER_PUNISHMENT.mp4";
         case CLIP_ENDING_CRIME:         return "T_PRERENDER_CRIME.mp4";
+        case CLIP_ENDING_PAINFUL:       return "T_PRERENDER_PAINFUL.mp4";
+        case CLIP_ENDING_PUKEY:         return "T_PRERENDER_PUKEY.mp4";
+        case CLIP_ENDING_PUKEY_CORRIDO: return "T_PRERENDER_PUKEY_CORRIDO.mp4";
         case CLIP_ENDING_SPECIAL_ART:
             return special_art[rng ? dgs_rng_range(rng, 0, 3) : 0];
+        case CLIP_SPECIALART_000:       return "T_SPECIALART_000.mp4";
+        case CLIP_SPECIALART_030:       return "T_SPECIALART_030.mp4";
+        case CLIP_EVENT_010_090:        return "T_EVENT_010_090.mp4";
+        case CLIP_EVENT_030_030:        return "T_EVENT_030_030.mp4";
 
         default:
             return NULL;

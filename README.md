@@ -1,12 +1,13 @@
 # drunken-goddess-switch
 
-Автономный homebrew-порт / clean-room прототип **Drunken Goddess Reflux / Pukey Goddess Shot Trick** для **Nintendo Switch (Atmosphère)**, разработанный по `ТЗ_Drunken_Goddess_Switch_Port.md` (v1.0).
+Автономный 3D homebrew-порт **Drunken Goddess Reflux / Pukey Goddess Shot Trick** для **Nintendo Switch (Atmosphère)** на OpenGL ES 3.0 (`libnx` + `SDL2` + `SDL2_mixer` + `SDL2_ttf` + `FFmpeg 7.1`).
 
 > [!IMPORTANT]
 > **Статус проекта (честная фиксация):**
-> - **Локальная легальная копия оригинальной игры отсутствует (`BLK-001`)** — в ТЗ передана только magnet-ссылка на трекер `bt4.t-ru.org`, которая **не использовалась** (ТЗ §2).
-> - Репозиторий содержит **100% собственный clean-room код**, воспроизводимый Switch `.nro` с процедурной графикой (встроенный кириллический+ASCII шрифт) и процедурным аудио (48 кГц stereo PCM), asset pipeline для будущей легальной копии, автотесты и доказательные отчёты.
-> - **Проверка на физической Switch и в эмуляторе: `NOT TESTED` (`BLK-004`).**
+> - **Версия:** `2.0.0-3d-ue5` (ветка `port/full-fidelity-v2`).
+> - Локальный asset pipeline (`UE 5.8`, `Bacchus`) извлекает оригинальные `.dmesh`/`.dscene`, 1 531 PNG текстур (включая оригинальный UI `WB_Title` / `WB_MainGame` / `T_CARD_I_*`), 890 `.ogg` (BGM/ME/SE/Voice), 85 `.mp4` и RU/EN локализацию из собственной легальной копии игры в `private_assets/` (**никогда не коммитится в Git**).
+> - **Автотесты (Host + Switch Cross-Build):** Python 3/3 PASS, C 291/291 PASS, `./scripts/verify_release.sh` PASS.
+> - **Проверка на физической Nintendo Switch / эмуляторе:** **`NOT TESTED` (`BLK-004`)**.
 
 ## Быстрый старт (сборка)
 ```bash
@@ -15,19 +16,18 @@
 Требуются: `podman` + образ `docker.io/devkitpro/devkita64:latest`, `python3`.
 
 ## Установка на Nintendo Switch
-Скопируйте `release/drunken-goddess-switch.nro` в:
+Скопируйте локально собранную папку `private_assets/sd_ready/switch/drunken-goddess-switch/` целиком в:
 ```
-sdmc:/switch/drunken-goddess-switch/drunken-goddess-switch.nro
+sdmc:/switch/drunken-goddess-switch/
 ```
-Запустите через **Homebrew Menu** (рекомендуется Title Takeover: удерживайте **R** при старте любой игры).
+Запустите через **Homebrew Menu** строго в режиме **Title Takeover** (удерживайте **R** при запуске любой игры). Нажмите **`-` (Minus)** в игре для просмотра оверлея диагностики (версия, Git SHA, FPS, GLES3 и OGG-аудио).
 
-## Основные документы
-- [FINAL_REPORT.md](FINAL_REPORT.md) — итоговый отчёт, матрица тестов и честный перечень ограничений
-- [TASKS.md](TASKS.md), [DECISIONS.md](DECISIONS.md), [BLOCKERS.md](BLOCKERS.md), [RESUME.md](RESUME.md)
-- [docs/architecture.md](docs/architecture.md) · [docs/gameplay_spec.md](docs/gameplay_spec.md) · [docs/state_machine.md](docs/state_machine.md) · [docs/ui_flow.md](docs/ui_flow.md) · [docs/controls.md](docs/controls.md)
-- [docs/build.md](docs/build.md) · [docs/install.md](docs/install.md) · [docs/troubleshooting.md](docs/troubleshooting.md) · [docs/known_issues.md](docs/known_issues.md)
-- [reports/porthub_architecture_review.md](reports/porthub_architecture_review.md) · [reports/architecture_decision.md](reports/architecture_decision.md) · [reports/rea/setup.md](reports/rea/setup.md)
+## Отчёты и документация
+- [reports/build_identity.md](reports/build_identity.md) · [reports/qa_final.md](reports/qa_final.md)
+- [reports/ue5/world_inventory.md](reports/ue5/world_inventory.md) · [reports/gameplay/original_gameplay_audit.md](reports/gameplay/original_gameplay_audit.md)
+- [TASKS.md](TASKS.md) · [BLOCKERS.md](BLOCKERS.md) · [RESUME.md](RESUME.md) · [CHANGELOG.md](CHANGELOG.md)
+- [docs/install.md](docs/install.md) · [docs/architecture.md](docs/architecture.md) · [docs/controls.md](docs/controls.md)
 - [NOTICE](NOTICE) · [LICENSES/](LICENSES/)
 
 ## Лицензия
-Собственный код и документация распространяются под лицензией **MIT** (`LICENSES/MIT.txt`). Встроенный bitmap-шрифт растеризован из **Liberation Mono Bold (OFL-1.1)** (`LICENSES/OFL-LiberationMono.txt`). Никакие коммерческие файлы, EXE, DLL, дампы, ключи или защищённые ресурсы оригинальной игры не включены.
+Собственный код и инструменты распространяются под лицензией **MIT** (`LICENSES/MIT.txt`). Коммерческие ресурсы оригинальной игры в репозиторий не входят.

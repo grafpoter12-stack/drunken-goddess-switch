@@ -1,8 +1,18 @@
 #include "app.h"
+#include "../animation/animation_director.h"
 #include "../save/save.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+
+static void start_cutscene(DgsApp *app, CutsceneKind kind) {
+    if (!app || !app->wait_for_external_clips || kind == CUTSCENE_NONE) return;
+    app->active_cutscene = kind;
+    app->cutscene_step = 0;
+    app->cutscene_timer = 0.0f;
+    app->cutscene_seq_id++;
+    app->current_clip_finished = false;
+}
 
 void dgs_app_reset_explore_pose(DgsApp *app) {
     if (!app) return;
@@ -28,12 +38,34 @@ void dgs_app_transition(DgsApp *app, AppState next) {
     app->prev_state = app->state;
     app->state = next;
     app->state_time = 0.0f;
+    app->current_clip_finished = false;
+    if (next != APP_STATE_PAUSE && next != APP_STATE_SETTINGS) {
+        app->active_cutscene = CUTSCENE_NONE;
+        app->cutscene_step = 0;
+        app->cutscene_timer = 0.0f;
+    }
+
     if (next == APP_STATE_GAMEPLAY) {
         app->turn_phase = TURN_ANIM_IDLE;
         app->turn_phase_timer = 0.0f;
         app->last_card_used = -1;
+        if (app->prev_state == APP_STATE_MAIN_MENU && app->menu_cursor == 0 &&
+            app->game.round_number == 1 && app->game.save.story_level == 1) {
+            start_cutscene(app, CUTSCENE_PROLOGUE);
+        } else if (app->prev_state != APP_STATE_PAUSE && !app->game.mode_99_showdowns) {
+            start_cutscene(app, CUTSCENE_ROUND_INTRO);
+        }
     } else if (next == APP_STATE_BAR_HUB) {
         dgs_app_reset_explore_pose(app);
+        if (app->prev_state == APP_STATE_RESULT &&
+            (app->game.last_outcome == ROUND_OUTCOME_PLAYER_LOSE ||
+             app->game.last_outcome == ROUND_OUTCOME_EXACT_LIMIT_LOSS)) {
+            start_cutscene(app, CUTSCENE_TOILET_STAIRS);
+        } else if (app->prev_state != APP_STATE_PAUSE) {
+            start_cutscene(app, CUTSCENE_BAR_CORRIDOR);
+        }
+    } else if (next == APP_STATE_ENDING) {
+        start_cutscene(app, CUTSCENE_ENDING_STORY);
     }
 
     dgs_audio_set_paused(&app->audio, next == APP_STATE_PAUSE);
@@ -61,6 +93,8 @@ void dgs_app_init(DgsApp *app, const char *save_path, const char *manifest_path,
     GameSaveData loaded;
     SaveLoadResult sr = dgs_save_load(app->save_path, &loaded);
     dgs_game_init(&app->game, &loaded, seed);
+    app->prev_silver_key = app->game.save.has_silver_key;
+    app->prev_golden_key = app->game.save.has_golden_key;
     dgs_audio_set_settings(&app->audio,
                            loaded.settings.bgm_volume,
                            loaded.settings.sfx_volume,
@@ -68,6 +102,10 @@ void dgs_app_init(DgsApp *app, const char *save_path, const char *manifest_path,
 
     dgs_diag_log(&app->diag, "boot v%s save=%d res=%s",
                  DGS_APP_VERSION, (int)sr, app->resources.mode);
+}
+
+void dgs_app_notify_clip_finished(DgsApp *app) {
+    if (app) app->current_clip_finished = true;
 }
 
 static void handle_menu(DgsApp *app, const DgsInput *in) {
@@ -208,9 +246,7 @@ static void handle_gameplay(DgsApp *app, const DgsInput *in, float dt_sec) {
         return;
     }
     if (dgs_input_pressed(in, ACT_MINUS)) {
-        app->game.save.settings.muted = !app->game.save.settings.muted;
-        dgs_audio_set_settings(&app->audio, app->game.save.settings.bgm_volume,
-                               app->game.save.settings.sfx_volume, app->game.save.settings.muted);
+        app->show_diagnostics = !app->show_diagnostics;
     }
 
     /* Update audio tension from max intoxication ratio */
@@ -218,12 +254,20 @@ static void handle_gameplay(DgsApp *app, const DgsInput *in, float dt_sec) {
     float f_ratio = (float)app->game.femme_intox / (float)(app->game.femme_limit > 0 ? app->game.femme_limit : 100);
     dgs_audio_set_tension(&app->audio, p_ratio > f_ratio ? p_ratio : f_ratio);
 
-    /* Outcome animation beat so Femme's puke/win reaction is always visible */
+    /* Outcome animation beat so Femme's puke/win reaction plays in full */
     if (app->turn_phase == TURN_ANIM_OUTCOME) {
         app->turn_phase_timer += dt_sec;
-        if (app->turn_phase_timer >= 1.85f) {
+        bool done = app->wait_for_external_clips
+            ? (app->current_clip_finished || app->turn_phase_timer >= 6.5f)
+            : (app->turn_phase_timer >= 1.85f);
+        if (done) {
             app->turn_phase = TURN_ANIM_IDLE;
             app->turn_phase_timer = 0.0f;
+            app->current_clip_finished = false;
+            bool newly_unlocked_key = (!app->prev_silver_key && app->game.save.has_silver_key) ||
+                                      (!app->prev_golden_key && app->game.save.has_golden_key);
+            app->prev_silver_key = app->game.save.has_silver_key;
+            app->prev_golden_key = app->game.save.has_golden_key;
             if (app->game.triggered_ending != ENDING_NONE) {
                 dgs_audio_trigger_sfx(&app->audio, SFX_ENDING_CHIME);
                 dgs_app_transition(app, APP_STATE_ENDING);
@@ -232,16 +276,23 @@ static void handle_gameplay(DgsApp *app, const DgsInput *in, float dt_sec) {
                             app->game.last_outcome == ROUND_OUTCOME_PLAYER_OVERKILL);
                 dgs_audio_trigger_sfx(&app->audio, won ? SFX_WIN_STING : SFX_LOSE_STING);
                 dgs_app_transition(app, APP_STATE_RESULT);
+                if (newly_unlocked_key) {
+                    start_cutscene(app, CUTSCENE_KEY_UNLOCK);
+                }
             }
         }
         return;
     }
 
-    /* Player action clip plays first; Femme waits until player animation completes! */
+    /* Player action clip plays first on foreground layer; Femme waits until player clip ends */
     if (app->turn_phase == TURN_ANIM_PLAYER) {
         app->turn_phase_timer += dt_sec;
-        if (app->turn_phase_timer >= 1.45f) {
+        bool done = app->wait_for_external_clips
+            ? (app->current_clip_finished || app->turn_phase_timer >= 7.0f)
+            : (app->turn_phase_timer >= 1.45f);
+        if (done) {
             app->turn_phase_timer = 0.0f;
+            app->current_clip_finished = false;
             if (app->game.last_outcome != ROUND_OUTCOME_NONE) {
                 app->turn_phase = TURN_ANIM_OUTCOME;
                 return;
@@ -258,11 +309,15 @@ static void handle_gameplay(DgsApp *app, const DgsInput *in, float dt_sec) {
         return;
     }
 
-    /* Femme's animation clearly plays on her 3D quad after she draws & drinks */
+    /* Femme's full drink clip plays on her 3D quad after she draws & drinks */
     if (app->turn_phase == TURN_ANIM_FEMME) {
         app->turn_phase_timer += dt_sec;
-        if (app->turn_phase_timer >= 1.65f) {
+        bool done = app->wait_for_external_clips
+            ? (app->current_clip_finished || app->turn_phase_timer >= 4.5f)
+            : (app->turn_phase_timer >= 1.65f);
+        if (done) {
             app->turn_phase_timer = 0.0f;
+            app->current_clip_finished = false;
             if (app->game.last_outcome != ROUND_OUTCOME_NONE) {
                 app->turn_phase = TURN_ANIM_OUTCOME;
             } else {
@@ -283,6 +338,57 @@ static void handle_gameplay(DgsApp *app, const DgsInput *in, float dt_sec) {
     }
 
     app->femme_turn_timer = 0.0f;
+
+    /* Hand View overlay toggle (View Hand button from CP-07) */
+    if (app->game.battle_phase == BATTLE_PHASE_HAND_VIEW) {
+        if (dgs_input_pressed(in, ACT_CANCEL) || dgs_input_pressed(in, ACT_CONFIRM) ||
+            dgs_input_pressed(in, ACT_L1)) {
+            app->game.battle_phase = app->game.prev_battle_phase;
+            dgs_audio_trigger_sfx(&app->audio, SFX_UI_CANCEL);
+        }
+        return;
+    }
+
+    if (dgs_input_pressed(in, ACT_L1)) {
+        app->game.prev_battle_phase = app->game.battle_phase;
+        app->game.battle_phase = BATTLE_PHASE_HAND_VIEW;
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+        return;
+    }
+
+    /* Pre-Glass Bottle Shelf Lock-In & Reroll (CP-07 / CP-08 PC flow) */
+    if (app->game.battle_phase == BATTLE_PHASE_BOTTLE_DECK) {
+        if (in->touch_just_pressed && in->touch_y >= 540 && in->touch_x <= 260) {
+            if (dgs_game_reroll_shelf(&app->game)) {
+                dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+            }
+            return;
+        }
+        if (in->touch_just_pressed && in->touch_y >= 540 && in->touch_x >= 1020) {
+            if (dgs_game_lock_in_shelf(&app->game)) {
+                dgs_audio_trigger_sfx(&app->audio, SFX_GLASS_POUR);
+            }
+            return;
+        }
+        if (dgs_input_pressed(in, ACT_TRICK_BLESS)) {
+            if (dgs_game_reroll_shelf(&app->game)) {
+                dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+            }
+            return;
+        }
+        if (dgs_input_pressed(in, ACT_CONFIRM)) {
+            if (dgs_game_lock_in_shelf(&app->game)) {
+                dgs_audio_trigger_sfx(&app->audio, SFX_GLASS_POUR);
+            }
+            return;
+        }
+    }
+
+    if (dgs_input_pressed(in, ACT_R1)) {
+        app->trick_page = (app->trick_page + 1) & 1;
+        dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
+    }
+
     if (dgs_input_pressed(in, ACT_LEFT)) {
         dgs_game_select_glass_step(&app->game, -1);
         dgs_audio_trigger_sfx(&app->audio, SFX_UI_MOVE);
@@ -305,44 +411,22 @@ static void handle_gameplay(DgsApp *app, const DgsInput *in, float dt_sec) {
             }
         }
     }
-    if (dgs_input_pressed(in, ACT_TRICK_CHECK)) {
-        if (dgs_game_use_card(&app->game, CARD_CHECK)) {
-            dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
-            app->last_card_used = CARD_CHECK;
-            app->turn_phase = TURN_ANIM_PLAYER;
-            app->turn_phase_timer = 0.0f;
-        }
-    }
-    if (dgs_input_pressed(in, ACT_TRICK_BLESS)) {
-        if (dgs_game_use_card(&app->game, CARD_BLESSING)) {
-            dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
-            app->last_card_used = CARD_BLESSING;
-            app->turn_phase = TURN_ANIM_PLAYER;
-            app->turn_phase_timer = 0.0f;
-        }
-    }
-    if (dgs_input_pressed(in, ACT_TRICK_SWAP)) {
-        if (dgs_game_use_card(&app->game, CARD_SWAP)) {
-            dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
-            app->last_card_used = CARD_SWAP;
-            app->turn_phase = TURN_ANIM_PLAYER;
-            app->turn_phase_timer = 0.0f;
-        }
-    }
-    if (dgs_input_pressed(in, ACT_TRICK_COOL)) {
-        if (dgs_game_use_card(&app->game, CARD_COOL_OFF)) {
-            dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
-            app->last_card_used = CARD_COOL_OFF;
-            app->turn_phase = TURN_ANIM_PLAYER;
-            app->turn_phase_timer = 0.0f;
-        }
-    }
-    if (dgs_input_pressed(in, ACT_TRICK_RULE)) {
-        if (dgs_game_use_card(&app->game, CARD_RULE_SHIFT)) {
-            dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
-            app->last_card_used = CARD_RULE_SHIFT;
-            app->turn_phase = TURN_ANIM_PLAYER;
-            app->turn_phase_timer = 0.0f;
+    {
+        int offset = app->trick_page ? 5 : 0;
+        const DgsAction card_acts[5] = {
+            ACT_TRICK_CHECK, ACT_TRICK_BLESS, ACT_TRICK_SWAP, ACT_TRICK_COOL, ACT_TRICK_RULE
+        };
+        for (int s = 0; s < 5; ++s) {
+            if (dgs_input_pressed(in, card_acts[s])) {
+                CardId cid = (CardId)(offset + s);
+                if (dgs_game_use_card(&app->game, cid)) {
+                    dgs_audio_trigger_sfx(&app->audio, SFX_CARD_USE);
+                    app->last_card_used = (int)cid;
+                    app->turn_phase = TURN_ANIM_PLAYER;
+                    app->turn_phase_timer = 0.0f;
+                }
+                break;
+            }
         }
     }
     if (dgs_input_pressed(in, ACT_CONFIRM)) {
@@ -504,12 +588,60 @@ void dgs_app_update(DgsApp *app, const DgsInput *in, float dt_sec) {
     app->state_time += dt_sec;
     dgs_diag_record_frame(&app->diag, dt_sec);
 
+    if (app->active_cutscene != CUTSCENE_NONE) {
+        DgsCutsceneStep st;
+        if (!dgs_cutscene_get_step(app->active_cutscene, app->game.triggered_ending,
+                                   app->cutscene_step, app->game.save.settings.language, &st)) {
+            app->active_cutscene = CUTSCENE_NONE;
+            app->cutscene_step = 0;
+            app->cutscene_timer = 0.0f;
+            app->current_clip_finished = false;
+            return;
+        }
+        app->cutscene_timer += dt_sec;
+        if (dgs_input_pressed(in, ACT_CANCEL) || dgs_input_pressed(in, ACT_PAUSE)) {
+            app->active_cutscene = CUTSCENE_NONE;
+            app->cutscene_step = 0;
+            app->cutscene_timer = 0.0f;
+            app->current_clip_finished = false;
+            app->cutscene_seq_id++;
+            dgs_audio_trigger_sfx(&app->audio, SFX_UI_CANCEL);
+            return;
+        }
+        bool vid_done = st.wait_video_end &&
+                        (app->current_clip_finished || app->cutscene_timer >= st.duration_sec + 1.5f);
+        bool slide_done = !st.wait_video_end && (app->cutscene_timer >= st.duration_sec);
+        if (dgs_input_pressed(in, ACT_CONFIRM) || vid_done || slide_done) {
+            app->cutscene_step++;
+            app->cutscene_timer = 0.0f;
+            app->current_clip_finished = false;
+            app->cutscene_seq_id++;
+            if (!dgs_cutscene_get_step(app->active_cutscene, app->game.triggered_ending,
+                                       app->cutscene_step, app->game.save.settings.language, &st)) {
+                app->active_cutscene = CUTSCENE_NONE;
+                app->cutscene_step = 0;
+            }
+        }
+        return;
+    }
+
     switch (app->state) {
         case APP_STATE_BOOT:
-            if (app->state_time >= 0.4f) dgs_app_transition(app, APP_STATE_LOADING);
+            if (app->wait_for_external_clips) {
+                if (dgs_input_pressed(in, ACT_CONFIRM) || dgs_input_pressed(in, ACT_CANCEL) ||
+                    dgs_input_pressed(in, ACT_PAUSE) || app->current_clip_finished ||
+                    app->state_time >= 42.0f) {
+                    app->current_clip_finished = false;
+                    dgs_app_transition(app, APP_STATE_LOADING);
+                }
+            } else if (app->state_time >= 0.4f) {
+                dgs_app_transition(app, APP_STATE_LOADING);
+            }
             break;
         case APP_STATE_LOADING:
-            if (app->state_time >= 0.4f) dgs_app_transition(app, APP_STATE_MAIN_MENU);
+            if (app->state_time >= (app->wait_for_external_clips ? 0.25f : 0.4f)) {
+                dgs_app_transition(app, APP_STATE_MAIN_MENU);
+            }
             break;
         case APP_STATE_MAIN_MENU:
             handle_menu(app, in);
@@ -539,7 +671,9 @@ void dgs_app_update(DgsApp *app, const DgsInput *in, float dt_sec) {
             }
             break;
         case APP_STATE_ENDING:
-            if (dgs_input_pressed(in, ACT_CONFIRM) || dgs_input_pressed(in, ACT_CANCEL)) {
+            if (dgs_input_pressed(in, ACT_TRICK_CHECK)) {
+                start_cutscene(app, CUTSCENE_ENDING_STORY);
+            } else if (dgs_input_pressed(in, ACT_CONFIRM) || dgs_input_pressed(in, ACT_CANCEL)) {
                 dgs_audio_trigger_sfx(&app->audio, SFX_UI_CONFIRM);
                 dgs_app_transition(app, APP_STATE_MAIN_MENU);
             }

@@ -1,0 +1,10 @@
+Area,Original_UE5_Reference,Switch_Port_Behavior,Status,Verification
+Boot/Opening,T_PRERENDER_OP_EN.mp4 (40.55s) + skip prompt,Dual-layer vp_overlay + Skip [A/B/+],PARITY,test_animation_director_dual_layers
+Title/MainMenu,WB_Title + T_PRERENDER_TITLE.mp4 + BACCHUS_logo_mihon_EN,CLIP_TITLE_LOOP + BACCHUS_logo + title03_Button sprites,PARITY,test_animation_director_dual_layers + UI sprite check
+3D Bar World,LV_Sandbox_MainGame + 27 lights + BP_BT0000_C_1 (-2.00m),bar_world.dscene (239k LOD tris world-lights) + GLES3,PARITY,world_asset_coverage.csv + 291 host tests
+Player Trick Clips,T_PLAYER_* #00FF00 frame overlay over live 3D bar,vp_overlay with uChromaKey=1 over standing vp_femme,PARITY,player_lighter.png check + test_animation_director_dual_layers
+Turn Choreography,Player -> Femme Drink -> Outcome -> Result (clip duration),AnimationDirector watches video completion (no 1.45s/1.65s cutoffs),PARITY,test_animation_director_dual_layers
+Audio System,890 USoundWave BGM/ME/SE/Voice .binka,890 OGG Vorbis via SDL2_mixer + startup self-test + diag,PARITY,audio_catalog.csv (890 PASS)
+Localization,DA_LocalizeTextData_* (15 langs),Binary-searched loc/ru.tsv + loc/en.tsv with runtime toggle,PARITY,test_loc_loader_and_world_3d
+Save/Load,UE SaveGame atomic slot,Atomic save.dat + .bak + CRC32,PARITY,test_save_atomic_and_recovery
+Physical Switch Hardware,Nintendo Switch Horizon OS Atmosphere,Built v2.0.0-3d-ue5 NRO; hardware run pending owner test,NOT TESTED,Hardware/emulator unavailable in container

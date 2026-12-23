@@ -44,12 +44,12 @@ sha = hashlib.sha256(nro.read_bytes()).hexdigest()
 
 manifest = {
     "project": "drunken-goddess-switch",
-    "version": "0.5.1-audio",
+    "version": "2.1.0-3d-ue5",
     "target": "Nintendo Switch (Atmosphere homebrew)",
     "artifact": "drunken-goddess-switch.nro",
     "size_bytes": nro.stat().st_size,
     "sha256": sha,
-    "mode": "procedural_fallback",
+    "mode": "external_assets_gles3_ue5",
     "external_game_assets_bundled": False,
     "hardware_tested": False,
     "emulator_tested": False,

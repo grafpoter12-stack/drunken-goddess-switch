@@ -6,17 +6,18 @@
 #include <stdint.h>
 
 #define DGS_APP_NAME "Drunken Goddess Switch"
-#define DGS_APP_VERSION "1.0.0-3d-ue5"
+#define DGS_APP_VERSION "2.1.0-3d-ue5"
+#define DGS_UE5_BANNER_VERSION "Ver.1.0.2"
 #define DGS_LOGICAL_W 1280
 #define DGS_LOGICAL_H 720
 #define DGS_MAX_GLASSES 6
 #define DGS_MAX_ENDINGS 11
-#define DGS_MAX_STORY_LEVEL 3
+#define DGS_MAX_STORY_LEVEL 4
 #define DGS_MAX_PLAYER_LEVEL 20
-#define DGS_MAX_CANDLES 3
+#define DGS_MAX_CANDLES 4
 #define DGS_RULE_SHIFT_COST 15
 #define DGS_SOUL_COST 25
-#define DGS_OVERKILL_MARGIN 10
+#define DGS_OVERKILL_MARGIN 5
 #define DGS_SHOWDOWN_99_TARGET 99
 
 typedef enum {
@@ -39,13 +40,26 @@ typedef enum {
 } Language;
 
 typedef enum {
-    DRINK_WATER = 0,     /* 0% */
-    DRINK_LIGHT = 1,     /* 12% */
-    DRINK_MEDIUM = 2,    /* 25% */
-    DRINK_STRONG = 3,    /* 40% */
-    DRINK_ABSINTHE = 4,  /* 60% */
-    DRINK_SPIRIT = 5     /* 80% */
+    DRINK_WATER = 0,         /* Вода (-3) */
+    DRINK_LIGHT = 1,         /* Хеллмот (+1) */
+    DRINK_MEDIUM = 2,        /* Люцифабсент (+1) */
+    DRINK_STRONG = 3,        /* Хеллтекила (+5) */
+    DRINK_ABSINTHE = 4,      /* Сатаводка (+5) */
+    DRINK_SPIRIT = 5,        /* Хеллспиритус (+9) */
+    DRINK_BELPHEMEAD = 6,    /* Бельфемёд (+1) */
+    DRINK_ASMORETTO = 7,     /* Асморетто (+1) */
+    DRINK_MAMMOTREAU = 8,    /* Мамонтро (+5) */
+    DRINK_LEVIAVIT = 9,      /* Левиавит (+5) */
+    DRINK_BEELZEBOURBON = 10,/* Вельзебурбон (+5) */
+    DRINK_ASTAQUILA = 11,    /* Астакила (+1) */
+    DRINK_COUNT = 12
 } DrinkType;
+
+typedef enum {
+    BATTLE_PHASE_BOTTLE_DECK = 0,
+    BATTLE_PHASE_GLASS_SELECT = 1,
+    BATTLE_PHASE_HAND_VIEW = 2
+} BattlePhase;
 
 typedef enum {
     RULE_STANDARD = 0,
@@ -53,6 +67,22 @@ typedef enum {
     RULE_BLIND_POUR,
     RULE_MIRROR_TOAST,
     RULE_HIGH_STAKES,
+    RULE_TRIPLE,
+    RULE_WATER_CHASER,
+    RULE_HELLSPIRYTUS_NIGHT,
+    RULE_INFERNO_SEVEN,
+    RULE_ASTAQUILA_FEAST,
+    RULE_CHAOS_TRICK,
+    RULE_SUDDEN_DEATH,
+    RULE_BRAIN_FOG,
+    RULE_ARMAGEDDON,
+    RULE_DEMON_DECREE,
+    RULE_LAST_CALL,
+    RULE_HANGOVER,
+    RULE_BLIND_SHUFFLE,
+    RULE_FEMME_BLESSING,
+    RULE_PROHIBITION,
+    RULE_TRICK_TAX,
     RULE_COUNT
 } RuleId;
 
@@ -62,6 +92,11 @@ typedef enum {
     CARD_SWAP,
     CARD_COOL_OFF,
     CARD_RULE_SHIFT,
+    CARD_DOUBLE_FIST,
+    CARD_BREAKTHROUGH,
+    CARD_DOPING,
+    CARD_HEAVEN_HELL,
+    CARD_PUKEY_KISS,
     CARD_COUNT
 } CardId;
 

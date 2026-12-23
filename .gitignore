@@ -24,3 +24,13 @@ __pycache__/
 tools/asset_pipeline/ue5_exporter/bin/
 tools/asset_pipeline/ue5_exporter/obj/
 .DS_Store
+# Never push captured copyrighted game video/audio/screenshots or compiled binaries
+artifacts/qa/**/*.mp4
+artifacts/qa/**/*.mkv
+artifacts/qa/**/*.wav
+artifacts/qa/**/*.png
+artifacts/qa/**/*.jpg
+artifacts/qa/**/pc_ue_logs/
+artifacts/qa/**/pc_system_logs/
+artifacts/prototypes/**/test_lifted_host
+artifacts/prototypes/**/*.o

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "CP-01_BOOT_DISCLAIMER",
+    "t_sec": 8.477,
+    "label": "Boot warning notice (WB_Boot)",
+    "expected_ui": [
+      "Hell's Bar Request / Просьба от адского бара"
+    ]
+  },
+  {
+    "id": "CP-02_OPENING_SKIP",
+    "t_sec": 12.161,
+    "label": "Opening video with Skip button",
+    "expected_ui": [
+      "Skip / Пропустить"
+    ]
+  },
+  {
+    "id": "CP-03_MAIN_TITLE",
+    "t_sec": 19.692,
+    "label": "Main Menu (WB_Title)",
+    "expected_ui": [
+      "Ver.1.0.2",
+      "New Game / Новая игра",
+      "Continue / Продолжить",
+      "Settings / Настройки",
+      "Quit / Выход из игры"
+    ]
+  }
+]

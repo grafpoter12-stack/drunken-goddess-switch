@@ -7,6 +7,15 @@
 #include <SDL2/SDL.h>
 #include <stdbool.h>
 
+typedef struct {
+    int num_gpu_meshes;
+    int num_gpu_tex;
+    uint32_t scene_tris;
+    int failed_meshes;
+    int failed_tex;
+    bool warmed_up;
+} DgsRendererDiag;
+
 typedef struct DgsRenderer3D DgsRenderer3D;
 
 DgsRenderer3D *dgs_r3d_create(const char *title, const char *data_dir);
@@ -15,6 +24,8 @@ void dgs_r3d_destroy(DgsRenderer3D *r);
 bool dgs_r3d_load_ttf(DgsRenderer3D *r, const char *ttf_path);
 bool dgs_r3d_has_ttf(const DgsRenderer3D *r);
 bool dgs_r3d_load_scene(DgsRenderer3D *r, const DgsSceneWorld *scene, const char *data_dir);
+void dgs_r3d_warmup(DgsRenderer3D *r);
+void dgs_r3d_get_diag(const DgsRenderer3D *r, DgsRendererDiag *out);
 
 /* Begins 3D+2D frame: clears color+depth and prepares matrices. */
 void dgs_r3d_begin_frame(DgsRenderer3D *r, DgsColor clear_col);
@@ -48,6 +59,7 @@ void dgs_r3d_rect_fill(DgsRenderer3D *r, int x, int y, int w, int h, DgsColor c)
 void dgs_r3d_rect_outline(DgsRenderer3D *r, int x, int y, int w, int h, int thickness, DgsColor c);
 void dgs_r3d_vignette_intox(DgsRenderer3D *r, float intox_0_1, float time_sec);
 void dgs_r3d_draw_sprite(DgsRenderer3D *r, const char *tex_stem, int x, int y, int w, int h, DgsColor tint);
+void dgs_r3d_draw_sprite_fit(DgsRenderer3D *r, const char *tex_stem, int bx, int by, int bw, int bh, DgsColor tint);
 void dgs_r3d_text(DgsRenderer3D *r, int x, int y, int scale, DgsColor c, const char *utf8);
 void dgs_r3d_text_center(DgsRenderer3D *r, int cx, int y, int scale, DgsColor c, const char *utf8);
 int dgs_r3d_text_width(DgsRenderer3D *r, int scale, const char *utf8);

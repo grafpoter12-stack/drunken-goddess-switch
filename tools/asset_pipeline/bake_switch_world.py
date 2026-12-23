@@ -4,18 +4,24 @@ Bakes UE5-exported GLBs, UMap level JSONs, Material JSONs, and PNG textures into
 Switch-ready binary meshes (.dmesh), unified 3D world scene (.dscene), and
 memory-budgeted PNG textures (<512px 3D / <1024px sprites/UI).
 """
+import argparse
 import glob
+import hashlib
 import json
 import math
 import os
 import re
+import shutil
 import struct
 import sys
 from PIL import Image
 
-EXPORT_ROOT = "/home/magister_fyoda/drunken-goddess-switch/private_assets/ue5_export"
-SD_ROOT = "/home/magister_fyoda/drunken-goddess-switch/private_assets/sd_ready/switch/drunken-goddess-switch"
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+DEFAULT_EXPORT_ROOT = os.path.join(REPO_ROOT, "private_assets", "ue5_export")
+DEFAULT_SD_ROOT = os.path.join(REPO_ROOT, "private_assets", "sd_ready", "switch", "drunken-goddess-switch")
 
+EXPORT_ROOT = DEFAULT_EXPORT_ROOT
+SD_ROOT = DEFAULT_SD_ROOT
 MAP_DIR = os.path.join(EXPORT_ROOT, "json/Bacchus/Maps/Sandbox/MainGame")
 GLTF_ROOT = os.path.join(EXPORT_ROOT, "gltf")
 TEX_ROOT = os.path.join(EXPORT_ROOT, "textures")
@@ -359,6 +365,23 @@ def parse_inline_mat_map(objs, mat_tex, mat_tint):
 
 
 def main():
+    global EXPORT_ROOT, SD_ROOT, MAP_DIR, GLTF_ROOT, TEX_ROOT, JSON_ROOT, OUT_MESH_DIR, OUT_SCENE_DIR, OUT_TEX_DIR
+    ap = argparse.ArgumentParser(description="Bake UE5 exports into Switch .dmesh / .dscene / PNG assets")
+    ap.add_argument("--export-root", default=DEFAULT_EXPORT_ROOT)
+    ap.add_argument("--sd-root", default=DEFAULT_SD_ROOT)
+    ap.add_argument("--refresh-ui-tex", action="store_true", help="Re-bake UI textures up to 1024px")
+    args = ap.parse_args()
+
+    EXPORT_ROOT = os.path.abspath(args.export_root)
+    SD_ROOT = os.path.abspath(args.sd_root)
+    MAP_DIR = os.path.join(EXPORT_ROOT, "json/Bacchus/Maps/Sandbox/MainGame")
+    GLTF_ROOT = os.path.join(EXPORT_ROOT, "gltf")
+    TEX_ROOT = os.path.join(EXPORT_ROOT, "textures")
+    JSON_ROOT = os.path.join(EXPORT_ROOT, "json")
+    OUT_MESH_DIR = os.path.join(SD_ROOT, "meshes")
+    OUT_SCENE_DIR = os.path.join(SD_ROOT, "scenes")
+    OUT_TEX_DIR = os.path.join(SD_ROOT, "textures")
+
     os.makedirs(OUT_MESH_DIR, exist_ok=True)
     os.makedirs(OUT_SCENE_DIR, exist_ok=True)
     os.makedirs(OUT_TEX_DIR, exist_ok=True)
@@ -385,11 +408,11 @@ def main():
         src_tex[stem] = p
 
     def ensure_tex(args):
-        stem, max_dim = args
+        stem, max_dim, force_refresh = args
         if not stem:
             return False
         dst = os.path.join(OUT_TEX_DIR, stem + ".png")
-        if os.path.exists(dst) and os.path.getsize(dst) > 0:
+        if not force_refresh and os.path.exists(dst) and os.path.getsize(dst) > 0:
             return True
         if stem in src_tex:
             im = Image.open(src_tex[stem]).convert("RGBA")
@@ -404,12 +427,16 @@ def main():
         im.save(dst, "PNG", compress_level=6)
         return True
 
-    # Bake ALL PNG textures in parallel so UI, icons, drinks, cards, ghost flipbooks, effects are ready fast!
+    # Bake ALL PNG textures in parallel so UI, icons, drinks, cards, ghost flipbooks, effects are ready cleanly
     import concurrent.futures
     tex_jobs = []
+    hi_ui_keys = ("T_FAM_", "PF_", "WB_", "COMIC", "ENDING", "BACCHUS_logo", "Bacchus_GUI",
+                  "Base_Button", "title03_Button", "DialogueBox", "T_MainGame", "POSEMENU",
+                  "EXPbar", "zabuton", "AA_logo")
     for stem in sorted(set(src_tex.keys()) | set(extracted_tex_cache.keys())):
-        max_dim = 1024 if ("T_FAM_" in stem or "PF_" in stem or "WB_" in stem or "COMIC" in stem.upper() or "ENDING" in stem.upper()) else 512
-        tex_jobs.append((stem, max_dim))
+        is_hi = any(k in stem for k in hi_ui_keys)
+        max_dim = 1024 if is_hi else 512
+        tex_jobs.append((stem, max_dim, bool(args.refresh_ui_tex and is_hi)))
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
         list(ex.map(ensure_tex, tex_jobs))
     print(f"[bake] Resized/saved {len(os.listdir(OUT_TEX_DIR))} PNG textures to {OUT_TEX_DIR}")
@@ -437,11 +464,10 @@ def main():
         objs = json.load(open(fpath))
         inline_mats = parse_inline_mat_map(objs, mat_tex, mat_tint)
 
-        # Build ObjectName lookup for AttachParent resolution
+        # Build exact Outer.Name lookup for AttachParent resolution
         by_objpath = {}
         for o in objs:
             outer = obj_stem(o.get("Outer"))
-            # Full ObjectName e.g. StaticMeshComponent'LV...:PersistentLevel.Actor.Comp'
             if outer:
                 key = f"{outer}.{o.get('Name')}"
                 by_objpath[key] = o
@@ -457,16 +483,18 @@ def main():
                 ap_name = ap.get("ObjectName", "")
                 if "'" in ap_name:
                     inner = ap_name.split("'")[1]
-                    # inner ends with Actor.Comp
                     parts = inner.split(":")[-1]
                     if parts.startswith("PersistentLevel."):
                         parts = parts[len("PersistentLevel."):]
-                    # Check match by suffix
-                    for k, parent_obj in by_objpath.items():
-                        if k.endswith(parts):
-                            pm = world_matrix(parent_obj, depth + 1)
-                            m = mat4_mul(pm, m)
-                            break
+                    parent_obj = by_objpath.get(parts)
+                    if parent_obj is None:
+                        for k, po in by_objpath.items():
+                            if k == parts or k.endswith("." + parts):
+                                parent_obj = po
+                                break
+                    if parent_obj is not None:
+                        pm = world_matrix(parent_obj, depth + 1)
+                        m = mat4_mul(pm, m)
             return m
 
         for o in objs:
@@ -509,13 +537,12 @@ def main():
                 ltype = 0 if "Directional" in t else (1 if "Point" in t else (2 if "Spot" in t else 255))
                 if ltype == 255:
                     continue
-                loc = get_prop(p, "RelativeLocation") or {}
+                wm = world_matrix(o)
                 rot = get_prop(p, "RelativeRotation") or {}
                 col = get_prop(p, "LightColor") or {"R": 255, "G": 225, "B": 195}
                 inten = float(get_prop(p, "Intensity", 1.0))
                 rad = float(get_prop(p, "AttenuationRadius", 600.0)) * 0.01
-                pos = (loc.get("X", 0.0) * 0.01, loc.get("Z", 0.0) * 0.01, loc.get("Y", 0.0) * 0.01)
-                # Forward vector from FRotator
+                pos = (wm[12], wm[13], wm[14])
                 pr = math.radians(rot.get("Pitch", -30.0))
                 yr = math.radians(rot.get("Yaw", -90.0))
                 dx = math.cos(pr) * math.cos(yr)
@@ -561,6 +588,10 @@ def main():
             fp.write(struct.pack("<BB2x3f3f3fff", ltype, mode, *pos, *ldir, *col, inten, rad))
         for px, py, pz, sid, label in interactables:
             fp.write(struct.pack("<3fi48s", px, py, pz, sid, label.encode("utf-8")[:47].ljust(48, b"\x00")))
+
+    if not mesh_names or not instances or not lights:
+        print("[err] Scene bake produced empty geometry/lights!", file=sys.stderr)
+        sys.exit(2)
 
     print(f"[bake] Wrote {scene_path}: {len(mesh_names)} meshes, {len(instances)} instances ({total_scene_tris} tris total), {len(lights)} lights, {len(interactables)} interactables.")
 

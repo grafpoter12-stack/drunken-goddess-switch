@@ -3,14 +3,16 @@
 Convert all extracted UE5 Bink Audio (.binka) files to Switch-ready .ogg
 using vgmstream-cli + ffmpeg (libvorbis), preserving Bacchus/Audio/... paths.
 """
+import argparse
 import concurrent.futures
 import os
 import subprocess
 import sys
 
-VGMSTREAM = "/home/magister_fyoda/drunken-goddess-switch/private_assets/tools/vgmstream/vgmstream-cli"
-RAW_ROOT = "/home/magister_fyoda/drunken-goddess-switch/private_assets/ue5_export/audio_raw/Bacchus/Audio"
-OUT_ROOT = "/home/magister_fyoda/drunken-goddess-switch/private_assets/ue5_export/audio_ogg"
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+VGMSTREAM = os.path.join(REPO_ROOT, "private_assets/tools/vgmstream/vgmstream-cli")
+RAW_ROOT = os.path.join(REPO_ROOT, "private_assets/ue5_export/audio_raw/Bacchus/Audio")
+OUT_ROOT = os.path.join(REPO_ROOT, "private_assets/ue5_export/audio_ogg")
 
 
 def convert_one(src_path):
